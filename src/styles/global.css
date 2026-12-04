@@ -6,7 +6,7 @@
 --borda:#e2e0ee;--borda2:#cfcbe6;--chipbg:#eeecf9;--chiphover:#e3e0f6;--erabg:#ffffff;--btnbg:#e9e7f4;--tick:#77739a;--tickline:#d6d3ea;--guide:#ebe9f4;
 --cutbg:rgba(79,71,158,.05);--cutline:#bdb8de;--rel:#7d77bd;--seq:#8a85c2;--hot:#3b3390;--life:#8f89c9;--lifedot:#5d6f97;--hover:#efedf8;--barra2:#c4c0e4;--ponto:#5d6f97;
 --vidro:rgba(247,246,251,.94);--lblbg:rgba(247,246,251,.82);--sombra:rgba(40,30,90,.18);--circborda:#fff}
-.tema{margin-left:auto;background:var(--btnbg);border:1px solid var(--borda2);border-radius:99px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
+.tema{margin-left:auto;flex:0 0 auto;background:transparent;border:1px solid var(--borda2);border-radius:50%;width:30px;height:30px;padding:0;font-size:14px;cursor:pointer;color:var(--ink)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 a{color:var(--accent)}
@@ -44,4 +44,4 @@ button{font:inherit;color:inherit}
 .familia .eu{outline:2px solid var(--accent)}
 
 [data-tema=claro] .circ{box-shadow:0 0 0 1px var(--borda2),0 3px 10px var(--sombra)}
-@media (max-width:640px){.topo{gap:14px;padding:10px 14px;flex-wrap:wrap}.topo .marca{display:none}.tema{padding:3px 10px}}
+@media (max-width:640px){.topo{gap:14px;padding:10px 14px;flex-wrap:wrap}.topo .marca{display:none}}

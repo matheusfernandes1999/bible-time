@@ -26,7 +26,7 @@ let hidden = new Set();
 const nivel = () => (z < 0.6 ? 1 : z < 1.05 ? 2 : 3);
 const visivel = n => n.f && n.imp <= nivel() && !camOff.has(n.cam);
 
-const canvas = document.getElementById('canvas'), lanesEl = document.getElementById('lanes'), heads = document.getElementById('heads');
+const canvas = document.getElementById('canvas'), lanesEl = document.getElementById('lanes'), barraTopo = document.querySelector('.topo');
 let L = null, ROWS = [], CONV = [], vidasVis = [];
 
 /* ---------- escala ---------- */
@@ -79,23 +79,22 @@ function render() {
   const vazia = l => !temItens.has(l.id);
   const fechada = l => hidden.has(l.id) || vazia(l);
 
-  lanesEl.innerHTML = ''; heads.innerHTML = '';
-  FAIXAS.forEach(l => {
-    const off = hidden.has(l.id), vz = !off && vazia(l);
-    const h = el(`<div class="head ${off ? 'off' : ''} ${vz ? 'vazia' : ''}" data-lane="${l.id}" title="${esc(l.titulo)}${vz ? ' — nada neste nível de zoom' : ''}"><button class="hname">${off ? '+' : vz ? '' : esc(l.titulo)}</button>${!off && !vz && l.descricao ? '<button class="hinfo">i</button>' : ''}${!off && !vz ? '<button class="hhide" title="Recolher faixa">−</button>' : ''}</div>`);
-    h.querySelector('.hname').onclick = () => { if (off) { hidden.delete(l.id); render(); } };
-    const hh = h.querySelector('.hhide'); if (hh) hh.onclick = () => { hidden.add(l.id); render(); };
-    const hi = h.querySelector('.hinfo'); if (hi) hi.onclick = () => abrirFaixa(l);
-    heads.appendChild(h);
-  });
+  lanesEl.innerHTML = '';
   let x = 0; const lx = {}; FAIXAS.forEach(l => { const w = fechada(l) ? LW_OFF : LW; lx[l.id] = x + w / 2; x += w; });
-  const largura = x + 120; /* espaço para a régua da direita */
   canvas.style.height = (L.H + TOP) + 'px';
-  lanesEl.style.width = largura + 'px'; heads.style.width = largura + 'px';
+  lanesEl.style.width = (x + 24) + 'px';
+  document.documentElement.style.setProperty('--barra-h', barraTopo.getBoundingClientRect().height + 'px');
   const primeira = FAIXAS.find(l => l.tipo !== 'vida' && !fechada(l));
 
   const S = [];
-  FAIXAS.forEach(l => { if (!fechada(l)) S.push(`<line x1="${lx[l.id]}" y1="0" x2="${lx[l.id]}" y2="${L.H}" class="guide"/>`); });
+  const corGrupo = {}; GRUPOS.forEach(g => g.faixas.forEach(f => corGrupo[f] = g.cor));
+  FAIXAS.forEach(l => {
+    if (fechada(l)) return;
+    S.push(`<line x1="${lx[l.id]}" y1="0" x2="${lx[l.id]}" y2="${L.H}" class="guide"/>`);
+    const c = el(`<div class="lcol" style="left:${lx[l.id] - LW / 2}px;width:${LW}px;height:${L.H + TOP}px"><button class="lnome" style="${corGrupo[l.id] ? '--g:' + corGrupo[l.id] : ''}" title="${esc(l.descricao || l.titulo)}">${esc(l.titulo)}</button></div>`);
+    if (l.descricao) c.querySelector('.lnome').onclick = () => abrirFaixa(l);
+    lanesEl.appendChild(c);
+  });
   CORTES.forEach(([a, b, t]) => {
     const p1 = interp(a) + TOP, p2 = interp(b) + TOP;
     lanesEl.appendChild(el(`<div class="cutband" style="top:${p1 + 6}px;height:${p2 - p1 - 12}px;width:${x}px"><span>${esc(t)}</span></div>`));
@@ -130,7 +129,6 @@ function render() {
     const x1 = lx[v[0]] - (LW / 2) + 6, x2 = lx[v[v.length - 1]] + (LW / 2) - 6;
     S.push(`<defs><linearGradient id="gg${gi}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g.cor}" stop-opacity=".10"/><stop offset="1" stop-color="${g.cor}" stop-opacity="0"/></linearGradient></defs><rect x="${x1}" y="${f + 40}" width="${x2 - x1}" height="${Math.max(60, fim - f)}" rx="14" fill="url(#gg${gi})" stroke="${g.cor}" stroke-opacity=".35" stroke-dasharray="3 5"/>`);
     lanesEl.appendChild(el(`<div class="gtag" style="left:${(x1 + x2) / 2}px;top:${f + 92}px;--g:${g.cor}">${esc(g.nome)}</div>`));
-    heads.querySelectorAll('.head').forEach(h => { if (v.includes(h.dataset.lane)) h.style.boxShadow = `inset 0 -3px 0 ${g.cor}`; });
   });
   /* ligações (aparecem ao tocar num item, ou todas se ligado) */
   LIG.forEach(([f, t, k]) => {
@@ -152,7 +150,11 @@ function render() {
     const b = el(nodeHTML(c.id, 'big')); b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; lanesEl.appendChild(b);
   });
   ROWS.forEach(r => { const p = P(r.id); if (!p) return; const b = el(nodeHTML(r.id)); b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; lanesEl.appendChild(b); });
-  lanesEl.querySelectorAll('.node').forEach(b => b.onclick = () => abrir(b.dataset.id));
+  lanesEl.querySelectorAll('.node').forEach(b => {
+    b.onclick = () => abrir(b.dataset.id);
+    b.onmouseenter = () => { if (!aberto) acender(b.dataset.id); };
+    b.onmouseleave = () => { if (!aberto) apagar(); };
+  });
   if (aberto) acender(aberto);
   atualizarControles();
   regua(true);
@@ -195,7 +197,7 @@ function regua(forcar) {
   if (!L) return;
   const t0 = topoCanvas(), meio = innerHeight / 2, pTop = scrollY - t0, pC = pTop + meio;
   /* a régua começa logo abaixo dos títulos das faixas */
-  const r0 = Math.max(0, Math.min(innerHeight * 0.45, heads.getBoundingClientRect().bottom));
+  const r0 = Math.max(0, Math.min(innerHeight * 0.45, barraTopo.getBoundingClientRect().bottom));
   reguaEl.style.top = r0 + 'px'; rCentro.style.top = (meio - r0) + 'px';
   const yTop = inv(pTop), yBot = inv(pTop + innerHeight), yC = inv(pC);
   /* espaçamento das marcas conforme o zoom local */
@@ -271,7 +273,7 @@ filtrosEl.appendChild(bLig);
 const nivelEl = document.getElementById('zNivel');
 function atualizarControles() {
   filtrosEl.querySelectorAll('[data-cam]').forEach(b => { const on = !camOff.has(b.dataset.cam); b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on); });
-  bLig.textContent = todas ? 'Ligações: todas' : 'Ligações: ao tocar'; bLig.classList.toggle('off', !todas);
+  bLig.textContent = 'Todas as ligações'; bLig.classList.toggle('off', !todas); bLig.setAttribute('aria-pressed', todas);
   document.body.classList.toggle('todas', todas);
   const nv = nivel(); nivelEl.textContent = NIVEIS[nv].nome; nivelEl.dataset.n = nv;
 }
@@ -282,7 +284,17 @@ const sheet = document.getElementById('sheet'), veil = document.getElementById('
 const ROT = { quando: 'Quando e onde', partes: 'Partes', objetivo: 'Objetivo', cumprimento: 'Cumprimento', bilateral: 'Bilateral', revela: 'Revela sobre o descendente' };
 const relacionados = id => [...new Set(LIG.filter(l => l[0] === id || l[1] === id).map(l => l[0] === id ? l[1] : l[0]))];
 let aberto = null;
-function acender(id) { document.querySelectorAll('.wires .lk,.wires .chainl').forEach(p => p.classList.toggle('hot', p.dataset.a === id || p.dataset.b === id)); }
+function acender(id) {
+  const viz = new Set([id, ...relacionados(id)]);
+  document.querySelectorAll('.wires .lk,.wires .chainl').forEach(p => p.classList.toggle('hot', p.dataset.a === id || p.dataset.b === id));
+  lanesEl.querySelectorAll('.node').forEach(n => n.classList.toggle('viz', viz.has(n.dataset.id)));
+  document.body.classList.add('realce');
+}
+function apagar() {
+  document.body.classList.remove('realce');
+  document.querySelectorAll('.wires .hot').forEach(p => p.classList.remove('hot'));
+  lanesEl.querySelectorAll('.node.viz').forEach(n => n.classList.remove('viz'));
+}
 function abrir(id) {
   const n = I[id]; if (!n) return; aberto = id;
   document.getElementById('sIcon').innerHTML = svg(n.ic);
@@ -303,7 +315,7 @@ function abrirFaixa(l) {
   document.getElementById('sText').innerHTML = `<div class="txt"><p>${esc(l.descricao)}</p></div>`; document.getElementById('sRef').textContent = l.refs || '';
   document.getElementById('sRel').innerHTML = ''; sheet.classList.add('on'); veil.classList.add('on');
 }
-function fechar() { aberto = null; sheet.classList.remove('on'); veil.classList.remove('on'); document.body.classList.remove('focus'); document.querySelectorAll('.wires .hot').forEach(p => p.classList.remove('hot')); }
+function fechar() { aberto = null; sheet.classList.remove('on'); veil.classList.remove('on'); document.body.classList.remove('focus'); apagar(); }
 /* garante que o item esteja desenhado (liga a camada, abre a faixa ou aumenta o zoom) */
 function garantir(id) {
   const n = I[id]; if (!n || !n.f) return false; let mudou = false;
@@ -324,7 +336,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
 
 /* eras */
 const erasEl = document.getElementById('eras');
-ERAS.forEach(e => { if (!e.inicio) return; const b = el(`<button title="${esc(e.descricao || '')}">${esc(e.nome)}</button>`); b.onclick = () => irPara(e.inicio); erasEl.appendChild(b); });
+ERAS.forEach(e => { if (!e.inicio) return; const o = document.createElement('option'); o.value = e.inicio; o.textContent = e.nome; erasEl.appendChild(o); });
+erasEl.onchange = () => { if (erasEl.value) irPara(erasEl.value); erasEl.value = ''; erasEl.blur(); };
 
 render();
 const alvo = decodeURIComponent(location.hash.slice(1));
