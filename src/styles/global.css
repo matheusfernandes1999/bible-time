@@ -1,0 +1,36 @@
+:root{--bg:#121214;--card:#1c1c21;--ink:#eceaf4;--muted:#a19dbb;--line:#5b567f;--accent:#9d97d6;--gold:#e8c46a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.topo{display:flex;gap:18px;align-items:center;padding:12px 20px;border-bottom:1px solid #26243a;position:sticky;left:0;font-size:14px}
+.topo a{color:var(--muted);text-decoration:none}
+.topo a.on,.topo a:hover{color:var(--ink)}
+.topo .marca{color:var(--ink);font-weight:700;margin-right:12px}
+
+/* ícone redondo */
+.circ{width:var(--s,64px);height:var(--s,64px);border-radius:50%;border:3px solid #fff;overflow:hidden;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.5);flex:0 0 auto}
+.circ svg{display:block;width:100%;height:100%}
+
+/* páginas de texto */
+.pagina{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+.pagina h1{margin:0;font-size:28px}
+.cab{display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.cab .circ{--s:96px}
+.meta{color:var(--muted);font-size:14px}
+.tipo{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);border:1px solid #3d3a63;border-radius:99px;padding:1px 8px;margin-bottom:6px}
+.campos{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;background:var(--card);border-radius:12px;padding:14px 16px;margin:16px 0}
+.campos dt{color:var(--accent);font-weight:600}
+.campos dd{margin:0}
+.refs{color:var(--accent);font-size:14px;margin-top:14px}
+.bloco{margin-top:26px}
+.bloco h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#272540;border:1px solid #3d3a63;color:var(--accent);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;cursor:pointer;text-decoration:none}
+.chip .circ{--s:24px;border-width:1.5px;box-shadow:none}
+.chip small{color:var(--muted)}
+.familia{display:flex;flex-direction:column;align-items:center;gap:10px}
+.familia .linha{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.familia .eu{outline:2px solid var(--accent)}

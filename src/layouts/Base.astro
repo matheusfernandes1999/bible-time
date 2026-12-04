@@ -1,0 +1,22 @@
+---
+import '../styles/global.css';
+import { BASE } from '../lib/site.mjs';
+const { titulo = 'Linha do tempo bíblica', ativo = '' } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{titulo}</title>
+</head>
+<body>
+  <nav class="topo">
+    <a class="marca" href={BASE}>Linha do tempo bíblica</a>
+    <a href={BASE} class:list={[{ on: ativo === 'linha' }]}>Linha do tempo</a>
+    <a href={`${BASE}personagens/`} class:list={[{ on: ativo === 'personagens' }]}>Personagens</a>
+    <a href={`${BASE}indice/`} class:list={[{ on: ativo === 'indice' }]}>Índice</a>
+  </nav>
+  <slot />
+</body>
+</html>

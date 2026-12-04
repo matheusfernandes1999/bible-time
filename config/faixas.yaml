@@ -1,0 +1,50 @@
+# Ordem das colunas da linha do tempo (esquerda → direita).
+# Um item entra na faixa indicada no campo "faixa:" dele,
+# ou na primeira faixa cujo filtro "inclui" combinar com ele.
+- id: vida
+  titulo: Tempo de vida · dias
+  tipo: vida
+- id: serp
+  titulo: Descendente da serpente
+  descricao: Anjos infiéis e humanos inimigos de Jeová. A serpente é Satanás, o Diabo.
+  refs: João 8:44; Apocalipse 12:9
+- id: pactos
+  titulo: Pactos
+  inclui:
+    tipo: pacto
+- id: povo
+  titulo: Povo de Jeová
+  descricao: Jesus Cristo e os 144 mil que reinarão com ele. A mulher é a parte celestial da organização de Jeová.
+  refs: Gênesis 3:15; Gálatas 3:16, 29
+- id: templo
+  titulo: Templo · adoração
+- id: assiria
+  titulo: Assíria
+  descricao: Assur, filho de Sem, é o ancestral comum.
+  refs: ''
+- id: ca
+  titulo: Cã · Cuxe
+- id: babilonia
+  titulo: Babilônia
+  descricao: Ninrode começou a construí-la; parou com a confusão das línguas.
+  refs: ''
+- id: egito
+  titulo: Mizraim · Egito
+  descricao: Mizraim, filho de Cã, deu nome ao Egito.
+  refs: ''
+- id: medo
+  titulo: Jafé · Medo-Pérsia
+  descricao: Une medos (de Madai) e persas.
+  refs: ''
+- id: grecia
+  titulo: Javã · Grécia
+  descricao: Javã, filho de Jafé, é o ancestral dos gregos.
+  refs: ''
+- id: roma
+  titulo: Roma
+  descricao: Domina no tempo de Jesus e dos apóstolos.
+  refs: ''
+- id: anglo
+  titulo: Anglo-Americana
+  descricao: 'Não está no seu PDF: complete depois.'
+  refs: ''

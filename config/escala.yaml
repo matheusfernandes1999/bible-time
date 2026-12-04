@@ -1,0 +1,7 @@
+# Escala da régua de tempo
+pixels_por_ano: 1.15
+espaco_minimo: 132        # distância mínima entre dois itens da mesma faixa (px)
+espaco_convergencia: 170  # espaço em volta de convergências (Dilúvio, Babel)
+# Trechos comprimidos (≈). Datas "criação" e "futuro" usam os cortes especiais.
+cortes:
+  - { de: 520, ate: 1860, texto: "≈ 520–1860 EC" }

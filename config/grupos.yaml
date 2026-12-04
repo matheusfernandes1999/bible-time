@@ -1,0 +1,24 @@
+# Blocos coloridos que agrupam faixas (ex.: filhos de Noé).
+- nome: Sem
+  faixas:
+    - povo
+    - templo
+    - assiria
+  cor: '#8fb3d9'
+  inicio: '[[diluvio-global]]'
+  fim: '[[abraao]]'
+- nome: Cã
+  faixas:
+    - ca
+    - babilonia
+    - egito
+  cor: '#d99a8f'
+  inicio: '[[diluvio-global]]'
+  fim: '[[abraao]]'
+- nome: Jafé
+  faixas:
+    - medo
+    - grecia
+  cor: '#9fd18f'
+  inicio: '[[diluvio-global]]'
+  fim: '[[abraao]]'

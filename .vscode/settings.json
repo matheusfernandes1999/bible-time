@@ -1,0 +1,4 @@
+{
+  "files.associations": { "*.md": "markdown" },
+  "[markdown]": { "editor.quickSuggestions": { "other": true, "comments": false, "strings": true }, "editor.wordWrap": "on" }
+}

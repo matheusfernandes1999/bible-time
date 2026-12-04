@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import { modelo, BASE } from '../lib/site.mjs';
+import { anoTexto } from '../lib/modelo.mjs';
+const m = modelo();
+const pessoas = m.itens.filter(i => i.tipo === 'pessoa');
+// usa nascimento/morte; se faltar, usa a data do item como ponto
+const comData = pessoas.map(p => {
+  const a = p.nascimento ?? p.ano, b = p.morte ?? (p.nascimento != null ? null : p.ano);
+  return { p, a, b };
+}).filter(x => x.a != null).sort((x, y) => x.a - y.a);
+const semData = pessoas.filter(p => !comData.some(x => x.p === p)).sort((a, b) => a.titulo.localeCompare(b.titulo));
+const min = Math.floor((Math.min(...comData.map(x => x.a)) - 50) / 100) * 100;
+const max = Math.ceil((Math.max(...comData.map(x => x.b ?? x.a)) + 50) / 100) * 100;
+const PX = 0.5, NOME = 190;
+const X = y => (y - min) * PX;
+const W = X(max);
+const marcas = []; for (let y = min; y <= max; y += 100) marcas.push(y);
+const rotulos = marcas.filter(y => y % 200 === 0);
+---
+<Base titulo="Personagens — Linha do tempo bíblica" ativo="personagens">
+  <style>
+    .busca{margin:16px 20px;position:sticky;left:20px}
+    .busca input{background:var(--card);border:1px solid #3d3a63;color:var(--ink);border-radius:10px;padding:8px 12px;width:min(360px,80vw);font-size:14px}
+    .crono{position:relative;padding:0 20px 60px}
+    .eixo{position:sticky;top:0;height:28px;background:rgba(18,18,20,.94);z-index:3;margin-left:var(--n)}
+    .eixo span{position:absolute;top:6px;font-size:10.5px;color:#7f7a9e;transform:translateX(-50%)}
+    .lin{display:flex;align-items:center;height:26px}
+    .lin:hover{background:#1a1926}
+    .lin a.nm{position:sticky;left:0;width:var(--n);flex:0 0 var(--n);font-size:13px;color:var(--ink);text-decoration:none;padding-right:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--bg);z-index:2}
+    .lin:hover a.nm{background:#1a1926}
+    .trilho{position:relative;height:100%;flex:0 0 auto}
+    .barra{position:absolute;top:8px;height:10px;border-radius:5px;background:#6f69a6}
+    .barra.aprox{background:repeating-linear-gradient(90deg,#6f69a6 0 6px,#4a4578 6px 10px)}
+    .ponto{position:absolute;top:7px;width:12px;height:12px;border-radius:50%;background:#93a5cb;transform:translateX(-50%)}
+    .rot{position:absolute;top:5px;font-size:11px;color:var(--muted);white-space:nowrap}
+    .grade{position:absolute;top:0;bottom:0;width:1px;background:#1f1d2e}
+    .sem{padding:10px 20px 60px;position:sticky;left:0}
+  </style>
+  <div class="busca"><input id="q" placeholder="Filtrar personagens…" /></div>
+  <div class="crono" style={`--n:${NOME}px;width:${W + NOME + 60}px`}>
+    <div class="eixo" style={`width:${W}px`}>{rotulos.map(y => <span style={`left:${X(y)}px`}>{anoTexto(y)}</span>)}</div>
+    {comData.map(({ p, a, b }) => (
+      <div class="lin" data-n={p.titulo.toLowerCase()}>
+        <a class="nm" href={`${BASE}i/${p.slug}/`}>{p.titulo}</a>
+        <div class="trilho" style={`width:${W}px`}>
+          {marcas.map(y => <i class="grade" style={`left:${X(y)}px`} />)}
+          {b != null && b !== a
+            ? <><div class:list={['barra', { aprox: p.aproxVida || p.aprox }]} style={`left:${X(a)}px;width:${Math.max(4, X(b) - X(a))}px`} title={p.dataTexto} /><span class="rot" style={`left:${X(b) + 6}px`}>{p.dataTexto}</span></>
+            : <><div class="ponto" style={`left:${X(a)}px`} title={p.dataTexto} /><span class="rot" style={`left:${X(a) + 10}px`}>{p.dataTexto}</span></>}
+        </div>
+      </div>
+    ))}
+  </div>
+  {semData.length > 0 && <div class="sem"><h3>Sem data definida</h3><div class="chips">{semData.map(p => <a class="chip" href={`${BASE}i/${p.slug}/`}>{p.titulo}</a>)}</div></div>}
+  <script is:inline>
+    document.getElementById('q').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      document.querySelectorAll('.lin').forEach(l => l.style.display = l.dataset.n.normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q) ? '' : 'none');
+    });
+  </script>
+</Base>

@@ -1,0 +1,44 @@
+{
+  "Nova pessoa": {
+    "scope": "markdown",
+    "prefix": "pessoa",
+    "body": [
+      "---",
+      "tipo: pessoa",
+      "titulo: ${1:Nome}",
+      "icone: ${2:person}",
+      "faixa: ${3:povo}",
+      "pai: \"[[${4:slug-do-pai}]]\"",
+      "nascimento: \"[[${4:slug-do-pai}]] + ${5:anos}\"",
+      "morte: nascimento + ${6:anos}",
+      "refs: ${7:Gênesis 0:0}",
+      "---",
+      "${0:Texto sobre a pessoa.}"
+    ],
+    "description": "Arquivo de pessoa (linha do tempo bíblica)"
+  },
+  "Novo evento": {
+    "scope": "markdown",
+    "prefix": "evento",
+    "body": [
+      "---",
+      "tipo: evento",
+      "titulo: ${1:Nome do evento}",
+      "icone: ${2:light}",
+      "faixa: ${3:povo}",
+      "data: ${4:-1000}",
+      "relacionado:",
+      "  - \"[[${5:outro-item}]]\"",
+      "refs: ${6:Referência}",
+      "---",
+      "${0:Explicação.}"
+    ],
+    "description": "Arquivo de evento (linha do tempo bíblica)"
+  },
+  "Ligação": {
+    "scope": "markdown,yaml",
+    "prefix": "[[",
+    "body": ["\"[[${1:slug}]]\""],
+    "description": "Ligação para outro item (entre aspas)"
+  }
+}

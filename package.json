@@ -1,0 +1,18 @@
+{
+  "name": "bible-time",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/verificar.mjs && astro build",
+    "preview": "astro preview",
+    "verificar": "node scripts/verificar.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.4.14",
+    "gray-matter": "^4.0.3",
+    "js-yaml": "^5.5.0",
+    "marked": "^18.4.0"
+  }
+}
