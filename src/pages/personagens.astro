@@ -21,20 +21,20 @@ const rotulos = marcas.filter(y => y % 200 === 0);
 <Base titulo="Personagens — Linha do tempo bíblica" ativo="personagens">
   <style>
     .busca{margin:16px 20px;position:sticky;left:20px}
-    .busca input{background:var(--card);border:1px solid #3d3a63;color:var(--ink);border-radius:10px;padding:8px 12px;width:min(360px,80vw);font-size:14px}
+    .busca input{background:var(--card);border:1px solid var(--borda2);color:var(--ink);border-radius:10px;padding:8px 12px;width:min(360px,80vw);font-size:14px}
     .crono{position:relative;padding:0 20px 60px}
-    .eixo{position:sticky;top:0;height:28px;background:rgba(18,18,20,.94);z-index:3;margin-left:var(--n)}
-    .eixo span{position:absolute;top:6px;font-size:10.5px;color:#7f7a9e;transform:translateX(-50%)}
+    .eixo{position:sticky;top:0;height:28px;background:var(--vidro);z-index:3;margin-left:var(--n)}
+    .eixo span{position:absolute;top:6px;font-size:10.5px;color:var(--tick);transform:translateX(-50%)}
     .lin{display:flex;align-items:center;height:26px}
-    .lin:hover{background:#1a1926}
+    .lin:hover{background:var(--hover)}
     .lin a.nm{position:sticky;left:0;width:var(--n);flex:0 0 var(--n);font-size:13px;color:var(--ink);text-decoration:none;padding-right:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--bg);z-index:2}
-    .lin:hover a.nm{background:#1a1926}
+    .lin:hover a.nm{background:var(--hover)}
     .trilho{position:relative;height:100%;flex:0 0 auto}
-    .barra{position:absolute;top:8px;height:10px;border-radius:5px;background:#6f69a6}
-    .barra.aprox{background:repeating-linear-gradient(90deg,#6f69a6 0 6px,#4a4578 6px 10px)}
-    .ponto{position:absolute;top:7px;width:12px;height:12px;border-radius:50%;background:#93a5cb;transform:translateX(-50%)}
+    .barra{position:absolute;top:8px;height:10px;border-radius:5px;background:var(--life)}
+    .barra.aprox{background:repeating-linear-gradient(90deg,var(--life) 0 6px,var(--barra2) 6px 10px)}
+    .ponto{position:absolute;top:7px;width:12px;height:12px;border-radius:50%;background:var(--ponto);transform:translateX(-50%)}
     .rot{position:absolute;top:5px;font-size:11px;color:var(--muted);white-space:nowrap}
-    .grade{position:absolute;top:0;bottom:0;width:1px;background:#1f1d2e}
+    .grade{position:absolute;top:0;bottom:0;width:1px;background:var(--guide)}
     .sem{padding:10px 20px 60px;position:sticky;left:0}
   </style>
   <div class="busca"><input id="q" placeholder="Filtrar personagens…" /></div>

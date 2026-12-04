@@ -9,7 +9,7 @@ const ordenar = l => [...l].sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt'
   <main class="pagina">
     <h1>Índice</h1>
     <p class="meta">{m.itens.length} itens. Cada um é um arquivo em <code>conteudo/</code>. <a href={`${BASE}icones/`}>Ver ícones disponíveis</a></p>
-    <p><input id="q" placeholder="Buscar…" style="background:var(--card);border:1px solid #3d3a63;color:var(--ink);border-radius:10px;padding:8px 12px;width:100%;font-size:14px" /></p>
+    <p><input id="q" placeholder="Buscar…" style="background:var(--card);border:1px solid var(--borda2);color:var(--ink);border-radius:10px;padding:8px 12px;width:100%;font-size:14px" /></p>
     {GRUPOS.map(([t, nome]) => {
       const l = ordenar(m.itens.filter(i => i.tipo === t));
       return l.length > 0 && (

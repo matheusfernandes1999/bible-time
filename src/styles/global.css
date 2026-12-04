@@ -1,17 +1,25 @@
-:root{--bg:#121214;--card:#1c1c21;--ink:#eceaf4;--muted:#a19dbb;--line:#5b567f;--accent:#9d97d6;--gold:#e8c46a}
+:root{color-scheme:dark;--bg:#121214;--card:#1c1c21;--ink:#eceaf4;--muted:#a19dbb;--line:#5b567f;--accent:#9d97d6;--gold:#e8c46a;
+--borda:#26243a;--borda2:#3d3a63;--chipbg:#272540;--chiphover:#2a2744;--erabg:#1f1d30;--btnbg:#24223a;--tick:#7f7a9e;--tickline:#2c2a44;--guide:#1f1d2e;
+--cutbg:rgba(157,151,214,.06);--cutline:#3b3860;--rel:#8b86c4;--seq:#6f6aa6;--hot:#c9c4ff;--life:#6f69a6;--lifedot:#c3d1e6;--hover:#1a1926;--barra2:#4a4578;--ponto:#93a5cb;
+--vidro:rgba(18,18,20,.94);--lblbg:rgba(18,18,20,.75);--sombra:rgba(0,0,0,.5);--circborda:#fff}
+:root[data-tema=claro]{color-scheme:light;--bg:#f7f6fb;--card:#ffffff;--ink:#1d1b2b;--muted:#625e7e;--line:#a9a4cf;--accent:#4f479e;--gold:#a87b12;
+--borda:#e2e0ee;--borda2:#cfcbe6;--chipbg:#eeecf9;--chiphover:#e3e0f6;--erabg:#ffffff;--btnbg:#e9e7f4;--tick:#77739a;--tickline:#d6d3ea;--guide:#ebe9f4;
+--cutbg:rgba(79,71,158,.05);--cutline:#bdb8de;--rel:#7d77bd;--seq:#8a85c2;--hot:#3b3390;--life:#8f89c9;--lifedot:#5d6f97;--hover:#efedf8;--barra2:#c4c0e4;--ponto:#5d6f97;
+--vidro:rgba(247,246,251,.94);--lblbg:rgba(247,246,251,.82);--sombra:rgba(40,30,90,.18);--circborda:#fff}
+.tema{margin-left:auto;background:var(--btnbg);border:1px solid var(--borda2);border-radius:99px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 a{color:var(--accent)}
 button{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.topo{display:flex;gap:18px;align-items:center;padding:12px 20px;border-bottom:1px solid #26243a;position:sticky;left:0;font-size:14px}
+.topo{display:flex;gap:18px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--borda);position:sticky;left:0;font-size:14px}
 .topo a{color:var(--muted);text-decoration:none}
 .topo a.on,.topo a:hover{color:var(--ink)}
 .topo .marca{color:var(--ink);font-weight:700;margin-right:12px}
 
 /* ícone redondo */
-.circ{width:var(--s,64px);height:var(--s,64px);border-radius:50%;border:3px solid #fff;overflow:hidden;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.5);flex:0 0 auto}
+.circ{width:var(--s,64px);height:var(--s,64px);border-radius:50%;border:3px solid #fff;overflow:hidden;background:#fff;box-shadow:0 4px 14px var(--sombra);flex:0 0 auto}
 .circ svg{display:block;width:100%;height:100%}
 
 /* páginas de texto */
@@ -20,7 +28,7 @@ button{font:inherit;color:inherit}
 .cab{display:flex;gap:18px;align-items:center;margin-bottom:18px}
 .cab .circ{--s:96px}
 .meta{color:var(--muted);font-size:14px}
-.tipo{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);border:1px solid #3d3a63;border-radius:99px;padding:1px 8px;margin-bottom:6px}
+.tipo{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);border:1px solid var(--borda2);border-radius:99px;padding:1px 8px;margin-bottom:6px}
 .campos{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;background:var(--card);border-radius:12px;padding:14px 16px;margin:16px 0}
 .campos dt{color:var(--accent);font-weight:600}
 .campos dd{margin:0}
@@ -28,9 +36,11 @@ button{font:inherit;color:inherit}
 .bloco{margin-top:26px}
 .bloco h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:#272540;border:1px solid #3d3a63;color:var(--accent);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;cursor:pointer;text-decoration:none}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--chipbg);border:1px solid var(--borda2);color:var(--accent);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;cursor:pointer;text-decoration:none}
 .chip .circ{--s:24px;border-width:1.5px;box-shadow:none}
 .chip small{color:var(--muted)}
 .familia{display:flex;flex-direction:column;align-items:center;gap:10px}
 .familia .linha{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .familia .eu{outline:2px solid var(--accent)}
+
+[data-tema=claro] .circ{box-shadow:0 0 0 1px var(--borda2),0 3px 10px var(--sombra)}

@@ -9,6 +9,9 @@ const { titulo = 'Linha do tempo bíblica', ativo = '' } = Astro.props;
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{titulo}</title>
+  <script is:inline>
+    try{var t=localStorage.getItem('tema')||(matchMedia('(prefers-color-scheme: light)').matches?'claro':'escuro');if(t==='claro')document.documentElement.dataset.tema='claro'}catch(e){}
+  </script>
 </head>
 <body>
   <nav class="topo">
@@ -16,7 +19,14 @@ const { titulo = 'Linha do tempo bíblica', ativo = '' } = Astro.props;
     <a href={BASE} class:list={[{ on: ativo === 'linha' }]}>Linha do tempo</a>
     <a href={`${BASE}personagens/`} class:list={[{ on: ativo === 'personagens' }]}>Personagens</a>
     <a href={`${BASE}indice/`} class:list={[{ on: ativo === 'indice' }]}>Índice</a>
+    <button class="tema" id="tema" type="button" aria-label="Alternar tema claro/escuro"></button>
   </nav>
+  <script is:inline>
+    (function(){var b=document.getElementById('tema'),r=document.documentElement;
+      function rot(){b.textContent=r.dataset.tema==='claro'?'☾ Escuro':'☀ Claro'}
+      rot();b.onclick=function(){if(r.dataset.tema==='claro')delete r.dataset.tema;else r.dataset.tema='claro';
+        try{localStorage.setItem('tema',r.dataset.tema||'escuro')}catch(e){}rot()}})();
+  </script>
   <slot />
 </body>
 </html>
