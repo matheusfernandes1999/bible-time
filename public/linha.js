@@ -150,6 +150,7 @@ function render() {
     const b = el(nodeHTML(c.id, 'big')); b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; lanesEl.appendChild(b);
   });
   ROWS.forEach(r => { const p = P(r.id); if (!p) return; const b = el(nodeHTML(r.id)); b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; lanesEl.appendChild(b); });
+  if (!vis.length) lanesEl.appendChild(el(`<div class="vazio">Nenhum item com essas camadas. <button>Mostrar tudo</button></div>`)).querySelector('button').onclick = () => { camOff.clear(); guardar('camadasOff', []); render(); };
   lanesEl.querySelectorAll('.node').forEach(b => {
     b.onclick = () => abrir(b.dataset.id);
     b.onmouseenter = () => { if (!aberto) acender(b.dataset.id); };

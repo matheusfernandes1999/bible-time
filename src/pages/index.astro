@@ -4,6 +4,7 @@ import '../styles/linha.css';
 import { modelo, BASE, fixBase } from '../lib/site.mjs';
 import { dadosLinhaDoTempo } from '../lib/modelo.mjs';
 const dados = dadosLinhaDoTempo(modelo());
+const VERSAO = Date.now().toString(36);
 const json = fixBase(JSON.stringify(dados)).replace(/</g, '\\u003c');
 ---
 <Base titulo="Linha do tempo bíblica" ativo="linha" classe="pg-linha">
@@ -27,5 +28,5 @@ const json = fixBase(JSON.stringify(dados)).replace(/</g, '\\u003c');
   </section>
   <script type="application/json" id="dados" set:html={json}></script>
   <script is:inline define:vars={{ BASE }}>document.body.dataset.base = BASE;</script>
-  <script is:inline src={`${BASE}linha.js`}></script>
+  <script is:inline src={`${BASE}linha.js?v=${VERSAO}`}></script>
 </Base>
