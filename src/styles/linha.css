@@ -137,3 +137,17 @@ body.realce .node.viz .circ{transform:scale(1.05)}
 .vazio button{margin-left:8px;background:var(--accent);color:var(--bg);border:0;border-radius:99px;padding:4px 12px;cursor:pointer}
 .cutband.vz{background:repeating-linear-gradient(-45deg,transparent 0 8px,var(--cutbg) 8px 16px);border-left:0;border-right:0}
 .cutband.vz span{font-weight:600}
+
+/* ---- relacionados fora da tela, em volta do item ---- */
+.fantasmas{position:absolute;left:0;top:0;width:0;height:0;z-index:6;pointer-events:none}
+.fios{position:absolute;left:0;top:0;overflow:visible}
+.fio{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1;opacity:.7;transition:stroke-dashoffset .45s ease-out}
+.fantasmas.on .fio{stroke-dashoffset:0}
+.fantasma{position:absolute;transform:translate(-50%,-26px) translate(var(--dx),var(--dy)) scale(.2);opacity:0;display:flex;flex-direction:column;align-items:center;width:150px;background:none;border:0;padding:0;cursor:pointer;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.3,.4,1) var(--atraso),opacity .3s ease var(--atraso)}
+.fantasmas.on .fantasma{transform:translate(-50%,-26px);opacity:1}
+.fantasma .circ{--s:52px;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent),0 6px 18px var(--sombra)}
+.fantasma .lbl{margin-top:5px;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--borda2);border-radius:8px;padding:3px 8px;box-shadow:0 3px 10px var(--sombra)}
+.fantasma .date{color:var(--accent);font-weight:600}
+.fantasma:hover .circ{transform:scale(1.08)}
+@media (prefers-reduced-motion:reduce){.fantasma,.fio{transition:none}}
+.fantasmas.pronto .fantasma{pointer-events:auto}

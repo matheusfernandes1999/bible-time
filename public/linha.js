@@ -166,8 +166,8 @@ function render() {
   if (!vis.length) lanesEl.appendChild(el(`<div class="vazio">Nenhum item com essas camadas. <button>Mostrar tudo</button></div>`)).querySelector('button').onclick = () => { camOff.clear(); guardar('camadasOff', []); render(); };
   lanesEl.querySelectorAll('.node').forEach(b => {
     b.onclick = () => abrir(b.dataset.id);
-    b.onmouseenter = () => { if (!aberto) acender(b.dataset.id); };
-    b.onmouseleave = () => { if (!aberto) apagar(); };
+    b.onmouseenter = () => { clearTimeout(tSair); if (!aberto) acender(b.dataset.id); };
+    b.onmouseleave = () => { if (!aberto) tSair = setTimeout(apagar, 220); };
   });
   if (aberto) acender(aberto);
   atualizarControles();
@@ -298,13 +298,48 @@ const sheet = document.getElementById('sheet'), veil = document.getElementById('
 const ROT = { quando: 'Quando e onde', partes: 'Partes', objetivo: 'Objetivo', cumprimento: 'Cumprimento', bilateral: 'Bilateral', revela: 'Revela sobre o descendente' };
 const relacionados = id => [...new Set(LIG.filter(l => l[0] === id || l[1] === id).map(l => l[0] === id ? l[1] : l[0]))];
 let aberto = null;
+let tSair = null, acesoId = null;
+/* relacionados que não estão na tela surgem em volta do item: os anteriores em cima, os posteriores embaixo */
+function fantasmas(id) {
+  limparFantasmas();
+  const centro = lanesEl.querySelector(`.node[data-id="${CSS.escape(id)}"]`); if (!centro) return;
+  const cx = parseFloat(centro.style.left), cy = parseFloat(centro.style.top), n0 = I[id];
+  const barraB = barraTopo.getBoundingClientRect().bottom, reguaR = document.querySelector('.regua').getBoundingClientRect().right;
+  const naTela = o => { const b = lanesEl.querySelector(`.node[data-id="${CSS.escape(o)}"] .circ`); if (!b) return false; const r = b.getBoundingClientRect(); return r.top > barraB + 12 && r.bottom < innerHeight - 12 && r.left > reguaR + 4 && r.right < innerWidth - 4; };
+  const fora = relacionados(id).filter(o => I[o] && !naTela(o));
+  if (!fora.length) return;
+  const cima = [], baixo = [];
+  fora.forEach(o => { const y = I[o].y; (y != null && n0.y != null && y < n0.y ? cima : baixo).push(o); });
+  const camada = el(`<div class="fantasmas"></div>`), S = [];
+  const anos = o => { const a = I[o].y, b = n0.y; if (a == null || b == null || a >= FUT || b >= FUT || a < -4026.5 || b < -4026.5) return ''; const d = Math.round(Math.abs(b - a)); return d ? `${d.toLocaleString('pt-BR')} ${d === 1 ? 'ano' : 'anos'} ${a < b ? 'antes' : 'depois'}` : 'mesmo ano'; };
+  [[cima, -1], [baixo, 1]].forEach(([lista, dir]) => lista.forEach((o, i) => {
+    const dx = 125 + (i - (lista.length - 1) / 2) * 155, dy = dir * (dir < 0 ? 140 : 165);
+    const x = cx + dx, y = cy + dy, n = I[o];
+    S.push(`<path d="M${cx} ${cy}Q${cx + dx * 0.2} ${cy + dy * 0.6} ${x} ${y}" class="fio" pathLength="1"/>`);
+    const g = el(`<button class="fantasma" data-id="${o}" style="left:${x}px;top:${y}px;--dx:${-dx}px;--dy:${-dy}px;--atraso:${i * 60}ms"><div class="circ">${svg(n.ic)}</div><div class="lbl">${dir < 0 ? '↑ ' : '↓ '}${esc(n.t)}<div class="date">${esc(anos(o) || n.d || '')}</div></div></button>`);
+    g.onclick = e => { e.stopPropagation(); limparFantasmas(); fechar(); irPara(o); };
+    g.onmouseenter = () => clearTimeout(tSair);
+    g.onmouseleave = () => { if (!aberto) tSair = setTimeout(apagar, 220); };
+    camada.appendChild(g);
+  }));
+  camada.prepend(el(`<svg class="fios" width="1" height="1">${S.join('')}</svg>`));
+  lanesEl.appendChild(camada);
+  requestAnimationFrame(() => camada.classList.add('on'));
+  setTimeout(() => camada.classList.add('pronto'), 450);
+}
+function limparFantasmas() { lanesEl.querySelectorAll('.fantasmas').forEach(c => c.remove()); }
 function acender(id) {
+  if (acesoId === id && document.body.classList.contains('realce')) return;
+  acesoId = id;
+  fantasmas(id);
   const viz = new Set([id, ...relacionados(id)]);
   document.querySelectorAll('.wires .lk,.wires .chainl').forEach(p => p.classList.toggle('hot', p.dataset.a === id || p.dataset.b === id));
   lanesEl.querySelectorAll('.node').forEach(n => n.classList.toggle('viz', viz.has(n.dataset.id)));
   document.body.classList.add('realce');
 }
 function apagar() {
+  acesoId = null;
+  limparFantasmas();
   document.body.classList.remove('realce');
   document.querySelectorAll('.wires .hot').forEach(p => p.classList.remove('hot'));
   lanesEl.querySelectorAll('.node.viz').forEach(n => n.classList.remove('viz'));
