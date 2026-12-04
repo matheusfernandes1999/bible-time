@@ -30,10 +30,18 @@ const canvas = document.getElementById('canvas'), lanesEl = document.getElementB
 let L = null, ROWS = [], CONV = [], vidasVis = [];
 
 /* ---------- escala ---------- */
-function base(y) { /* proporcional, com cortes nos períodos vazios */
-  const k = K * z; let p = (y - INI + 20) * k;
-  CORTES.forEach(([a, b]) => { if (y > a) { p -= (Math.min(y, b) - a) * k; p += Math.min(1, (Math.min(y, b) - a) / (b - a)) * 60; } });
-  return p;
+/* Escala adaptada ao zoom:
+   B) proporção suavizada — nos níveis Essencial e Principal o espaço cresce mais devagar que o tempo (potência < 1);
+   A) vazios encolhidos — um intervalo longo sem itens visíveis vira uma faixa curta com a duração real escrita.
+   A ordem e o alinhamento entre as faixas nunca mudam: todas usam a mesma escala. */
+const ESCALA = { 1: { alfa: 0.5, limite: 250 }, 2: { alfa: 0.72, limite: 450 }, 3: { alfa: 1, limite: Infinity } };
+const D0 = 40, ALTURA_VAZIO = 190;
+function segmento(a, b) { /* altura em px entre os anos a e b (consecutivos) */
+  const fixo = CORTES.find(([c0, c1]) => a >= c0 && b <= c1);
+  if (fixo) return { px: 60 * (b - a) / (fixo[1] - fixo[0]) };
+  const dy = b - a, k = K * z, { alfa, limite } = ESCALA[nivel()];
+  if (dy > limite) return { px: ALTURA_VAZIO, vazio: true };
+  return { px: dy <= D0 ? dy * k : k * D0 * Math.pow(dy / D0, alfa) };
 }
 function layout() {
   const stops = new Map();
@@ -41,21 +49,21 @@ function layout() {
   ROWS.forEach(r => { if (!hidden.has(r.f)) add(r.y, { id: r.id, lane: r.f }); });
   CONV.forEach(c => add(c.y, { id: c.id, conv: 1 }));
   CORTES.forEach(c => { add(c[0], { cut: 1 }); add(c[1]); });
-  for (let y = -4000; y <= 2000; y += 100) add(y);
-  [-4026, 1914, ANO_HOJE].forEach(y => add(y));
+  add(ANO_HOJE);
   const ys = [...stops.keys()].sort((a, b) => a - b);
-  const last = {}; let off = 0; const pos = {}; const yAt = [];
+  const last = {}; const pos = {}; const yAt = []; const vazios = [];
+  let p = 0, prev = null;
   ys.forEach(y => {
-    let p = base(y) + off;
+    if (prev != null) { const sg = segmento(prev, y); p += sg.px; if (sg.vazio) { vazios.push([prev, y]); p = Math.max(p, Math.max(0, ...Object.values(last)) + ALTURA_VAZIO); } }
     stops.get(y).forEach(o => {
-      if (o.cut) { const m = Math.max(0, ...Object.values(last)) + 80; if (p < m) { off += m - p; p = m; } }
-      else if (o.conv) { FAIXAS.forEach(l => { if (last[l.id] != null && p < last[l.id] + CMIN) { off += last[l.id] + CMIN - p; p = last[l.id] + CMIN; } }); }
-      else if (last[o.lane] != null && p < last[o.lane] + MIN) { off += last[o.lane] + MIN - p; p = last[o.lane] + MIN; }
+      if (o.cut) { const m = Math.max(0, ...Object.values(last)) + 80; if (p < m) p = m; }
+      else if (o.conv) { FAIXAS.forEach(l => { if (last[l.id] != null && p < last[l.id] + CMIN) p = last[l.id] + CMIN; }); }
+      else if (last[o.lane] != null && p < last[o.lane] + MIN) p = last[o.lane] + MIN;
     });
     stops.get(y).forEach(o => { if (o.cut) return; if (o.conv) FAIXAS.forEach(l => last[l.id] = p + CMIN - MIN); else last[o.lane] = p; pos[o.id] = p; });
-    yAt.push([y, p]);
+    yAt.push([y, p]); prev = y;
   });
-  return { H: yAt[yAt.length - 1][1] + 260, pos, yAt };
+  return { H: p + 260, pos, yAt, vazios };
 }
 function interp(y) { const a = L.yAt; if (y <= a[0][0]) return a[0][1]; for (let i = 1; i < a.length; i++) { if (a[i][0] >= y) { const [y0, p0] = a[i - 1], [y1, p1] = a[i]; return p0 + (p1 - p0) * (y - y0) / ((y1 - y0) || 1); } } return a[a.length - 1][1]; }
 function inv(p) { const a = L.yAt; if (p <= a[0][1]) return a[0][0]; for (let i = 1; i < a.length; i++) { if (a[i][1] >= p) { const [y0, p0] = a[i - 1], [y1, p1] = a[i]; return y0 + (y1 - y0) * (p - p0) / ((p1 - p0) || 1); } } return a[a.length - 1][0]; }
@@ -94,6 +102,11 @@ function render() {
     const c = el(`<div class="lcol" style="left:${lx[l.id] - LW / 2}px;width:${LW}px;height:${L.H + TOP}px"><button class="lnome" style="${corGrupo[l.id] ? '--g:' + corGrupo[l.id] : ''}" title="${esc(l.descricao || l.titulo)}">${esc(l.titulo)}</button></div>`);
     if (l.descricao) c.querySelector('.lnome').onclick = () => abrirFaixa(l);
     lanesEl.appendChild(c);
+  });
+  const milhar = n => Math.round(n).toLocaleString('pt-BR');
+  L.vazios.forEach(([a, b]) => {
+    const p1 = interp(a) + TOP + 78, p2 = interp(b) + TOP - 48; if (p2 - p1 < 22) return;
+    lanesEl.appendChild(el(`<div class="cutband vz" style="top:${p1}px;height:${p2 - p1}px;width:${x}px"><span>≈ ${milhar(b - a)} anos</span></div>`));
   });
   CORTES.forEach(([a, b, t]) => {
     const p1 = interp(a) + TOP, p2 = interp(b) + TOP;
@@ -205,10 +218,10 @@ function regua(forcar) {
   const ppa = Math.max(0.0001, (interp(yC + 5) - interp(yC - 5)) / 10);
   const passoAno = PASSOS.find(s => s * ppa >= 46) || 1000;
   const H = [];
-  let ult = -1e9;
+  let ult = -1e9; const vHoje = interp(ANO_HOJE) - pTop;
   for (let y = Math.ceil(Math.max(yTop, -4026) / passoAno) * passoAno; y <= Math.min(yBot, 2030) && H.length < 160; y += passoAno) {
-    if (CORTES.some(([a, b]) => y > a && y < b)) continue;
-    const vy = interp(y) - pTop - r0; if (vy < -10) continue; if (vy - ult < 24) continue; ult = vy;
+    if (CORTES.some(([a, b]) => y > a && y < b) || L.vazios.some(([a, b]) => y > a && y < b)) continue;
+    const vy = interp(y) - pTop - r0; if (vy < -10 || Math.abs(vy + r0 - vHoje) < 18) continue; if (vy - ult < 24) continue; ult = vy;
     const forte = y % (passoAno * 5) === 0;
     H.push(`<div class="rt ${forte ? 'forte' : ''}" style="top:${vy}px"><span>${fmt(y)}</span></div>`);
   }
@@ -227,7 +240,7 @@ function regua(forcar) {
   else if (yC >= FUT - 0.5) { txt = 'Futuro'; era = 'Profecias'; }
   else if (yC > 2030) { txt = 'Futuro'; era = ''; }
   else { num = yC; const er = ERAS_Y.filter(e => e.y <= yC + 0.5).pop(); era = er ? er.nome : ''; }
-  const corte = CORTES.find(([a, b]) => yC > a + 1 && yC < b - 1 && a > -4026 && b < FUT - 1);
+  const corte = CORTES.find(([a, b]) => yC > a + 1 && yC < b - 1 && a > -4026 && b < FUT - 1) || L.vazios.find(([a, b]) => yC > a + 1 && yC < b - 1);
   rEra.textContent = era; rCentro.classList.toggle('texto', num == null);
   rCentro.classList.toggle('aprox', !!corte);
   if (num == null) { mostrado = null; alvoAno = null; textoAno = txt; rAno.textContent = txt; }

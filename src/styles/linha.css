@@ -135,3 +135,5 @@ body.realce .chainl:not(.hot){opacity:.3}
 body.realce .node.viz .circ{transform:scale(1.05)}
 .vazio{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--borda2);border-radius:14px;padding:14px 18px;color:var(--muted);z-index:5;box-shadow:0 6px 20px var(--sombra)}
 .vazio button{margin-left:8px;background:var(--accent);color:var(--bg);border:0;border-radius:99px;padding:4px 12px;cursor:pointer}
+.cutband.vz{background:repeating-linear-gradient(-45deg,transparent 0 8px,var(--cutbg) 8px 16px);border-left:0;border-right:0}
+.cutband.vz span{font-weight:600}
