@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Nações de Jafé
 icone: nationsJ
 faixa: medo

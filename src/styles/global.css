@@ -44,3 +44,4 @@ button{font:inherit;color:inherit}
 .familia .eu{outline:2px solid var(--accent)}
 
 [data-tema=claro] .circ{box-shadow:0 0 0 1px var(--borda2),0 3px 10px var(--sombra)}
+@media (max-width:640px){.topo{gap:14px;padding:10px 14px;flex-wrap:wrap}.topo .marca{display:none}.tema{padding:3px 10px}}

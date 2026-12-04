@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: '1ª chave: judeus e prosélitos'
 icone: keys
 faixa: povo

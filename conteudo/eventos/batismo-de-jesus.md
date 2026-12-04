@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Batismo de Jesus
 icone: dove
 faixa: povo

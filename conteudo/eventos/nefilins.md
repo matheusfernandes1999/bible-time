@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Nefilins
 icone: nephilim
 faixa: serp

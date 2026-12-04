@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Babel
 icone: tower
 faixa: ca

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Refinamento
 icone: crucible
 faixa: povo

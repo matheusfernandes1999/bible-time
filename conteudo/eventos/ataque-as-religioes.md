@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Ataque às religiões
 icone: towerFall
 faixa: serp

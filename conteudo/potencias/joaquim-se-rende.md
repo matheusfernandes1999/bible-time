@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Joaquim se rende
 icone: babylon
 faixa: babilonia

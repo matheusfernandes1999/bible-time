@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Êxodo
 icone: sea
 faixa: povo

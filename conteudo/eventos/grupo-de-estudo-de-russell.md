@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Grupo de estudo de Russell
 icone: group
 faixa: povo

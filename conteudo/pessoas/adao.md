@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 2
 titulo: Adão
 rotulo: Criação de Adão
 icone: adam

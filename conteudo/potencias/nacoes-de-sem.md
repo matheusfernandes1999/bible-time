@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Nações de Sem
 icone: nationsS
 faixa: assiria

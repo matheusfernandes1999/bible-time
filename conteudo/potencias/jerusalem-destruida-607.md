@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Jerusalém destruída
 icone: ruins
 faixa: babilonia

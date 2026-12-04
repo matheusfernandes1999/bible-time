@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: '"Paz e segurança"'
 icone: peace
 faixa: serp

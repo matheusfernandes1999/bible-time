@@ -1,19 +1,19 @@
 ---
 import '../styles/global.css';
 import { BASE } from '../lib/site.mjs';
-const { titulo = 'Linha do tempo bíblica', ativo = '' } = Astro.props;
+const { titulo = 'Linha do tempo bíblica', ativo = '', classe = '' } = Astro.props;
 ---
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
   <title>{titulo}</title>
   <script is:inline>
     try{var t=localStorage.getItem('tema')||(matchMedia('(prefers-color-scheme: light)').matches?'claro':'escuro');if(t==='claro')document.documentElement.dataset.tema='claro'}catch(e){}
   </script>
 </head>
-<body>
+<body class={classe}>
   <nav class="topo">
     <a class="marca" href={BASE}>Linha do tempo bíblica</a>
     <a href={BASE} class:list={[{ on: ativo === 'linha' }]}>Linha do tempo</a>

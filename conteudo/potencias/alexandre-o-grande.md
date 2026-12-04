@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Alexandre, o Grande
 icone: crownDark
 faixa: grecia

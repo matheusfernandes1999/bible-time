@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Novo pacto indicado
 icone: prophecy
 faixa: povo

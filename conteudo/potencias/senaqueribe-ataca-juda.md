@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Senaqueribe ataca Judá
 icone: army
 faixa: assiria

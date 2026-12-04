@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Destruição de Jerusalém
 icone: ruins
 faixa: povo

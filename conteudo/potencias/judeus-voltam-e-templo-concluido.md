@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Judeus voltam e templo concluído
 icone: walls
 faixa: medo

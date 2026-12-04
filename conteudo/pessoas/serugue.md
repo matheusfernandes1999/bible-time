@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 3
 titulo: Serugue
 icone: person
 faixa: povo

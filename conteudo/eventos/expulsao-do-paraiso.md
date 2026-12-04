@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Expulsão do paraíso
 icone: exile
 faixa: povo

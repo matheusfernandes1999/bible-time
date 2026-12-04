@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 3
 titulo: Sete
 icone: person
 faixa: povo

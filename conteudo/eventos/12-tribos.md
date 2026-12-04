@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: 12 tribos
 icone: tribes
 faixa: povo

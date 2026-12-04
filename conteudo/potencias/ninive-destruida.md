@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Nínive destruída
 icone: ruins
 faixa: assiria

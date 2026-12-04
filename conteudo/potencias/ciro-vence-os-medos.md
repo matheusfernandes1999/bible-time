@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Ciro vence os medos
 icone: crownDark
 faixa: medo

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Jesus entronizado
 icone: crownR
 faixa: povo

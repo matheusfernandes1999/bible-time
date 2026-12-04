@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Primeiro número de A Sentinela
 icone: bread
 faixa: povo

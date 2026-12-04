@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Morte de Adão
 icone: grave
 faixa: povo

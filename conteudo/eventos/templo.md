@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Templo
 icone: temple
 faixa: templo

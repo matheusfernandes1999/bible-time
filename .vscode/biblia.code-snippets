@@ -4,7 +4,7 @@
     "prefix": "pessoa",
     "body": [
       "---",
-      "tipo: pessoa",
+      "tipo: pessoa", "importancia: ${9|3,2,1|}",
       "titulo: ${1:Nome}",
       "icone: ${2:person}",
       "faixa: ${3:povo}",
@@ -22,7 +22,7 @@
     "prefix": "evento",
     "body": [
       "---",
-      "tipo: evento",
+      "tipo: evento", "importancia: ${9|3,2,1|}",
       "titulo: ${1:Nome do evento}",
       "icone: ${2:light}",
       "faixa: ${3:povo}",

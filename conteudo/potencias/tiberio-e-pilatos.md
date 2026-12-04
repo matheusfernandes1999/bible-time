@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Tibério e Pilatos
 icone: crownDark
 faixa: roma

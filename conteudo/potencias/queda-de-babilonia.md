@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Queda de Babilônia
 icone: babylon
 faixa: babilonia

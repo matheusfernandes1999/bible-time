@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Nascimento de Jesus
 icone: birth
 faixa: povo

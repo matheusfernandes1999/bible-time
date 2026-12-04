@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Prazo de 120 anos
 icone: prophecy
 faixa: povo

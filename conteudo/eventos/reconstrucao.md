@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Reconstrução
 icone: walls
 faixa: povo

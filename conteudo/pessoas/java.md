@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 3
 titulo: Javã
 icone: person
 faixa: grecia

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: 4ª potência mundial
 icone: persia
 faixa: medo

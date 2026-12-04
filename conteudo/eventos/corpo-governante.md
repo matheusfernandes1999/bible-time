@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Corpo governante
 icone: group
 faixa: povo

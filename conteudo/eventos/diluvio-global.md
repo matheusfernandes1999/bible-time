@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 1
 titulo: Dilúvio global
 icone: flood
 faixa: povo

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Escravo designado
 icone: bread
 faixa: povo

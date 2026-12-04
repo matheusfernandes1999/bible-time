@@ -1,5 +1,6 @@
 ---
 tipo: pacto
+importancia: 1
 titulo: Pacto davídico
 icone: crownR
 data: c. -1070

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Construção da arca
 icone: ark
 faixa: povo

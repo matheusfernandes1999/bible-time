@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Reino dividido
 icone: split
 faixa: povo

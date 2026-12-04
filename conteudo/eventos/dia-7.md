@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Dia 7
 icone: day7
 faixa: povo

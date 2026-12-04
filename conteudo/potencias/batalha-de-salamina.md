@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Batalha de Salamina
 icone: army
 faixa: grecia

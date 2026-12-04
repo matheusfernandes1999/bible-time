@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Trigo ajuntado ao celeiro
 icone: barn
 faixa: templo

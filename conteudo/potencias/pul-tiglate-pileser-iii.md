@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Pul (Tiglate-Pileser III)
 icone: crownDark
 faixa: assiria

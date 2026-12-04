@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Antíoco IV profana o templo
 icone: templeDark
 faixa: grecia

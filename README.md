@@ -63,6 +63,7 @@ Pode usar **markdown** e ligações no texto: [[noe]] ou [[noe|o patriarca]].
 |---|---|
 | `tipo` | `pessoa`, `evento`, `pacto`, `reino`, `lugar` ou `profecia` |
 | `titulo` | nome do item |
+| `importancia` | `1` essencial (aparece sempre), `2` principal, `3` detalhe (só com zoom). Se faltar, vale 3 |
 | `rotulo` | texto no círculo, se for diferente do título (ex.: Adão → "Criação de Adão") |
 | `icone` | nome de um arquivo da pasta `icones/` |
 | `faixa` | coluna da linha do tempo (ids em `config/faixas.yaml`). Sem faixa (e sem filtro que combine), o item tem página própria mas não aparece na linha do tempo |

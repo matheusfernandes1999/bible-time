@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 1
 titulo: Promessa edênica
 icone: promise
 faixa: povo

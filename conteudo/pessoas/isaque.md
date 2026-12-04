@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 2
 titulo: Isaque
 icone: person
 faixa: povo

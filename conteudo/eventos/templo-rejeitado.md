@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Templo rejeitado
 icone: templeDark
 faixa: templo

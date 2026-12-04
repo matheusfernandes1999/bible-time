@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Pentecostes
 icone: flames
 faixa: povo

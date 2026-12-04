@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Anjos desobedientes
 icone: angels
 faixa: serp

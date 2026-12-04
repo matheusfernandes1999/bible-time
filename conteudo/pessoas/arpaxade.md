@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 3
 titulo: Arpaxade
 icone: person
 faixa: povo

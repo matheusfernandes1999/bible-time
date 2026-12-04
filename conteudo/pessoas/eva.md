@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 2
 titulo: Eva
 rotulo: Criação de Eva
 icone: woman

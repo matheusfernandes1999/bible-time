@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: '2ª chave: samaritanos'
 icone: keys
 faixa: povo

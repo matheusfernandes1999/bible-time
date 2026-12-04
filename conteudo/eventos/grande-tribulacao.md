@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Grande tribulação
 icone: storm
 faixa: povo

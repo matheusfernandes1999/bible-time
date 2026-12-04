@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Morte de Jesus
 icone: stake
 faixa: povo

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Mil Anos
 icone: paradise
 faixa: povo

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Alexandre e os Ptolomeus
 icone: column
 faixa: egito

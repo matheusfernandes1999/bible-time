@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Satanás destruído
 icone: crushed
 faixa: povo

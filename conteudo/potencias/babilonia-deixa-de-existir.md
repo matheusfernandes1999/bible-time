@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Babilônia deixa de existir
 icone: ruins
 faixa: babilonia

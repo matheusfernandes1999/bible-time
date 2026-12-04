@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: O inimigo semeia o joio
 icone: enemy
 faixa: serp

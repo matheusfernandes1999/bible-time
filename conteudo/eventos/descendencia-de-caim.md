@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Descendência de Caim
 icone: cainCity
 faixa: serp

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Templo espiritual
 icone: templeGlow
 faixa: templo

@@ -1,89 +1,114 @@
-/* Linha do tempo proporcional — desenha a partir de window.DADOS (gerado dos arquivos .md). */
+/* Linha do tempo proporcional — desenha a partir do JSON #dados (gerado dos arquivos .md).
+   Zoom com níveis de detalhe (campo "importancia"), camadas, ligações ao tocar e régua à direita. */
 (() => {
 const DADOS = JSON.parse(document.getElementById('dados').textContent);
 const BASE = document.body.dataset.base || '/';
 const { faixas: FAIXAS, grupos: GRUPOS, eras: ERAS, escala: E, itens: I, vidas: VIDAS, ligacoes: LIG, icones: ICONES } = DADOS;
-const RULER = 78, LW = 170, TOP = 40, { K, MIN, CMIN, FUT, INI } = E;
+const LW = 170, LW_OFF = 34, TOP = 40, { K, MIN, CMIN, FUT, INI } = E;
 const CORTES = E.cortes.map(c => [c.de, c.ate, c.texto]);
-const NA_LINHA = Object.entries(I).filter(([, v]) => v.f).map(([id, v]) => ({ id, ...v }));
-const CONV = NA_LINHA.filter(n => n.conv);
-const ROWS = NA_LINHA.filter(n => !n.conv);
+const TODOS = Object.entries(I).filter(([, v]) => v.f).map(([id, v]) => ({ id, ...v }));
+const ANO_HOJE = new Date().getFullYear();
 const svg = k => `<svg viewBox="0 0 100 100" aria-hidden="true">${ICONES[k] || ICONES.light || ''}</svg>`;
-
-let hidden = new Set();
-const canvas = document.getElementById('canvas'), lanesEl = document.getElementById('lanes'), ruler = document.getElementById('ruler'), heads = document.getElementById('heads');
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const fmt = y => { if (y >= FUT) return 'futuro'; y = Math.round(y); return y <= 0 ? `${-y + (y === 0 ? 1 : 0)} AEC` : `${y} EC`; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const ler = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
 
-function base(y) { /* escala com cortes */
-  let p = (y - INI + 20) * K;
-  CORTES.forEach(([a, b]) => { if (y > a) { p -= (Math.min(y, b) - a) * K; p += Math.min(1, (Math.min(y, b) - a) / (b - a)) * 60; } });
+/* ---------- estado ---------- */
+const ZMIN = 0.3, ZMAX = 3;
+const NIVEIS = { 1: { nome: 'Essencial', z: 0.45 }, 2: { nome: 'Principal', z: 0.8 }, 3: { nome: 'Detalhado', z: 1.3 } };
+const CAMADAS = [['pessoas', 'Pessoas'], ['eventos', 'Eventos'], ['pactos', 'Pactos'], ['potencias', 'Potências']];
+let z = Math.min(ZMAX, Math.max(ZMIN, ler('zoom', 0.8)));
+let camOff = new Set(ler('camadasOff', []));
+let todas = ler('todasLigacoes', false);
+let hidden = new Set();
+const nivel = () => (z < 0.6 ? 1 : z < 1.05 ? 2 : 3);
+const visivel = n => n.f && n.imp <= nivel() && !camOff.has(n.cam);
+
+const canvas = document.getElementById('canvas'), lanesEl = document.getElementById('lanes'), heads = document.getElementById('heads');
+let L = null, ROWS = [], CONV = [], vidasVis = [];
+
+/* ---------- escala ---------- */
+function base(y) { /* proporcional, com cortes nos períodos vazios */
+  const k = K * z; let p = (y - INI + 20) * k;
+  CORTES.forEach(([a, b]) => { if (y > a) { p -= (Math.min(y, b) - a) * k; p += Math.min(1, (Math.min(y, b) - a) / (b - a)) * 60; } });
   return p;
 }
 function layout() {
-  const vis = FAIXAS.filter(l => !hidden.has(l.id));
   const stops = new Map();
   const add = (y, o) => { if (!stops.has(y)) stops.set(y, []); if (o) stops.get(y).push(o); };
   ROWS.forEach(r => { if (!hidden.has(r.f)) add(r.y, { id: r.id, lane: r.f }); });
   CONV.forEach(c => add(c.y, { id: c.id, conv: 1 }));
   CORTES.forEach(c => { add(c[0], { cut: 1 }); add(c[1]); });
   for (let y = -4000; y <= 2000; y += 100) add(y);
-  [-4026, 1914, 2026].forEach(y => add(y));
+  [-4026, 1914, ANO_HOJE].forEach(y => add(y));
   const ys = [...stops.keys()].sort((a, b) => a - b);
   const last = {}; let off = 0; const pos = {}; const yAt = [];
   ys.forEach(y => {
     let p = base(y) + off;
     stops.get(y).forEach(o => {
       if (o.cut) { const m = Math.max(0, ...Object.values(last)) + 80; if (p < m) { off += m - p; p = m; } }
-      else if (o.conv) { vis.forEach(l => { if (last[l.id] != null && p < last[l.id] + CMIN) { off += last[l.id] + CMIN - p; p = last[l.id] + CMIN; } }); }
+      else if (o.conv) { FAIXAS.forEach(l => { if (last[l.id] != null && p < last[l.id] + CMIN) { off += last[l.id] + CMIN - p; p = last[l.id] + CMIN; } }); }
       else if (last[o.lane] != null && p < last[o.lane] + MIN) { off += last[o.lane] + MIN - p; p = last[o.lane] + MIN; }
     });
-    stops.get(y).forEach(o => { if (o.cut) return; if (o.conv) vis.forEach(l => last[l.id] = p + CMIN - MIN); else last[o.lane] = p; pos[o.id] = p; });
+    stops.get(y).forEach(o => { if (o.cut) return; if (o.conv) FAIXAS.forEach(l => last[l.id] = p + CMIN - MIN); else last[o.lane] = p; pos[o.id] = p; });
     yAt.push([y, p]);
   });
   return { H: yAt[yAt.length - 1][1] + 260, pos, yAt };
 }
-function interp(yAt, y) { for (let i = 1; i < yAt.length; i++) { if (yAt[i][0] >= y) { const [a, pa] = yAt[i - 1], [b, pb] = yAt[i]; return pa + (pb - pa) * (y - a) / ((b - a) || 1); } } return yAt[yAt.length - 1][1]; }
+function interp(y) { const a = L.yAt; if (y <= a[0][0]) return a[0][1]; for (let i = 1; i < a.length; i++) { if (a[i][0] >= y) { const [y0, p0] = a[i - 1], [y1, p1] = a[i]; return p0 + (p1 - p0) * (y - y0) / ((y1 - y0) || 1); } } return a[a.length - 1][1]; }
+function inv(p) { const a = L.yAt; if (p <= a[0][1]) return a[0][0]; for (let i = 1; i < a.length; i++) { if (a[i][1] >= p) { const [y0, p0] = a[i - 1], [y1, p1] = a[i]; return y0 + (y1 - y0) * (p - p0) / ((p1 - p0) || 1); } } return a[a.length - 1][0]; }
+const topoCanvas = () => canvas.getBoundingClientRect().top + scrollY + TOP; /* posição (no documento) do ano zero da escala */
+
 function nodeHTML(id, cls = '') {
   const n = I[id];
-  return `<button class="node ${cls}" data-id="${id}"><div class="circ">${svg(n.ic)}</div><div class="lbl">${esc(n.t)}${n.d ? `<div class="date">${esc(n.d)}</div>` : ''}</div></button>`;
+  return `<button class="node i${n.imp} ${cls}" data-id="${id}"><div class="circ">${svg(n.ic)}</div><div class="lbl">${esc(n.t)}${n.d ? `<div class="date">${esc(n.d)}</div>` : ''}</div></button>`;
 }
 
+/* ---------- desenho ---------- */
 function render() {
-  const L = layout();
-  lanesEl.innerHTML = ''; ruler.innerHTML = ''; heads.innerHTML = '';
-  heads.appendChild(el(`<div class="corner">Ano</div>`));
+  const vis = TODOS.filter(visivel);
+  CONV = vis.filter(n => n.conv); ROWS = vis.filter(n => !n.conv);
+  const nv = nivel();
+  vidasVis = nv >= 2 && !camOff.has('pessoas') ? VIDAS.filter(v => I[v[3]] && I[v[3]].imp <= nv) : [];
+  L = layout();
+  const temItens = new Set(ROWS.map(r => r.f));
+  const vida = FAIXAS.find(l => l.tipo === 'vida');
+  if (vida && vidasVis.length) temItens.add(vida.id);
+  const vazia = l => !temItens.has(l.id);
+  const fechada = l => hidden.has(l.id) || vazia(l);
+
+  lanesEl.innerHTML = ''; heads.innerHTML = '';
   FAIXAS.forEach(l => {
-    const off = hidden.has(l.id);
-    const h = el(`<div class="head ${off ? 'off' : ''}" data-lane="${l.id}" style="${off ? 'width:34px' : ''}"><button class="hname" title="${esc(l.titulo)}">${off ? '+' : esc(l.titulo)}</button>${!off && l.descricao ? '<button class="hinfo">i</button>' : ''}${!off ? '<button class="hhide" title="Recolher faixa">−</button>' : ''}</div>`);
+    const off = hidden.has(l.id), vz = !off && vazia(l);
+    const h = el(`<div class="head ${off ? 'off' : ''} ${vz ? 'vazia' : ''}" data-lane="${l.id}" title="${esc(l.titulo)}${vz ? ' — nada neste nível de zoom' : ''}"><button class="hname">${off ? '+' : vz ? '' : esc(l.titulo)}</button>${!off && !vz && l.descricao ? '<button class="hinfo">i</button>' : ''}${!off && !vz ? '<button class="hhide" title="Recolher faixa">−</button>' : ''}</div>`);
     h.querySelector('.hname').onclick = () => { if (off) { hidden.delete(l.id); render(); } };
     const hh = h.querySelector('.hhide'); if (hh) hh.onclick = () => { hidden.add(l.id); render(); };
     const hi = h.querySelector('.hinfo'); if (hi) hi.onclick = () => abrirFaixa(l);
     heads.appendChild(h);
   });
-  let x = 0; const lx = {}; FAIXAS.forEach(l => { const w = hidden.has(l.id) ? 34 : LW; lx[l.id] = x + w / 2; x += w; });
-  canvas.style.height = (L.H + TOP) + 'px'; ruler.style.height = (L.H + TOP) + 'px';
-  lanesEl.style.width = x + 'px'; heads.style.width = (x + RULER) + 'px';
-  const primeira = FAIXAS.find(l => l.tipo !== 'vida');
-
-  /* régua */
-  for (let y = -4000; y <= 2000; y += 100) { if (CORTES.some(([a, b]) => y > a && y < b)) continue; ruler.appendChild(el(`<div class="tick" style="top:${interp(L.yAt, y) + TOP}px">${fmt(y)}</div>`)); }
-  ruler.appendChild(el(`<div class="tick now" style="top:${interp(L.yAt, new Date().getFullYear()) + TOP}px">hoje</div>`));
+  let x = 0; const lx = {}; FAIXAS.forEach(l => { const w = fechada(l) ? LW_OFF : LW; lx[l.id] = x + w / 2; x += w; });
+  const largura = x + 120; /* espaço para a régua da direita */
+  canvas.style.height = (L.H + TOP) + 'px';
+  lanesEl.style.width = largura + 'px'; heads.style.width = largura + 'px';
+  const primeira = FAIXAS.find(l => l.tipo !== 'vida' && !fechada(l));
 
   const S = [];
-  FAIXAS.forEach(l => { if (!hidden.has(l.id)) S.push(`<line x1="${lx[l.id]}" y1="0" x2="${lx[l.id]}" y2="${L.H}" class="guide"/>`); });
-  CORTES.forEach(([a, b, t]) => { const p1 = interp(L.yAt, a) + TOP, p2 = interp(L.yAt, b) + TOP; S.push(`<rect x="0" y="${p1 + 6}" width="${x}" height="${p2 - p1 - 12}" class="cutband"/>`); ruler.appendChild(el(`<div class="cutlbl" style="top:${(p1 + p2) / 2}px">${esc(t)}</div>`)); });
+  FAIXAS.forEach(l => { if (!fechada(l)) S.push(`<line x1="${lx[l.id]}" y1="0" x2="${lx[l.id]}" y2="${L.H}" class="guide"/>`); });
+  CORTES.forEach(([a, b, t]) => {
+    const p1 = interp(a) + TOP, p2 = interp(b) + TOP;
+    lanesEl.appendChild(el(`<div class="cutband" style="top:${p1 + 6}px;height:${p2 - p1 - 12}px;width:${x}px"><span>${esc(t)}</span></div>`));
+  });
 
-  const vida = FAIXAS.find(l => l.tipo === 'vida');
   /* barras de vida */
-  if (vida && !hidden.has(vida.id)) VIDAS.forEach(([t, a, b], i) => {
-    const cx = lx[vida.id] - 84 + (i % 7) * 10.5; const p1 = interp(L.yAt, a) + TOP, p2 = interp(L.yAt, b) + TOP;
+  if (vida && !fechada(vida)) vidasVis.forEach(([t, a, b], i) => {
+    const cx = lx[vida.id] - 84 + (i % 7) * 10.5; const p1 = interp(a) + TOP, p2 = interp(b) + TOP;
     S.push(`<line x1="${cx}" y1="${p1}" x2="${cx}" y2="${p2}" class="life"/><circle cx="${cx}" cy="${p1}" r="4" class="lifedot"/><circle cx="${cx}" cy="${p2}" r="3" class="lifeend"/><text x="${cx + 5}" y="${p1 + 4}" class="lifelbl" transform="rotate(90 ${cx + 5} ${p1 + 4})">${esc(t)} · ${fmt(a).replace(' AEC', '')}–${fmt(b)}</text>`);
   });
-  const P = id => { const n = I[id]; if (!n || !n.f || hidden.has(n.f) || L.pos[id] == null) return null; return [lx[n.f], L.pos[id] + TOP]; };
+  const P = id => { const n = I[id]; if (!n || !n.f || fechada({ id: n.f }) || L.pos[id] == null) return null; return [lx[n.f], L.pos[id] + TOP]; };
 
-  /* cadeias dentro da faixa */
+  /* sequência dentro de cada faixa (sempre visível) */
   const porFaixa = {}; ROWS.forEach(r => (porFaixa[r.f] = porFaixa[r.f] || []).push(r));
   Object.entries(porFaixa).forEach(([lane, rs]) => {
     if (hidden.has(lane)) return; rs.sort((a, b) => a.y - b.y);
@@ -94,20 +119,20 @@ function render() {
     }
   });
   /* períodos (ex.: 7º dia) na faixa de tempo de vida */
-  if (vida && !hidden.has(vida.id)) Object.entries(I).forEach(([id, n]) => {
+  if (vida && !fechada(vida)) Object.entries(I).forEach(([id, n]) => {
     if (!n.ate) return; const a = P(id), b = P(n.ate); if (!a || !b) return; const xx = lx[vida.id] + 60;
     S.push(`<line x1="${xx}" y1="${a[1]}" x2="${xx}" y2="${b[1]}" class="periodo"/><path d="M${xx} ${a[1]}H${a[0] - 40}" class="lk day"/><text x="${xx - 8}" y="${a[1] + 20}" class="daylbl" transform="rotate(90 ${xx - 8} ${a[1] + 20})">${esc(n.ptxt)}</text>`);
   });
-  /* grupos */
+  /* grupos (filhos de Noé) */
   GRUPOS.forEach((g, gi) => {
-    const v = g.faixas.filter(l => !hidden.has(l) && lx[l] != null); if (!v.length || !g.inicio || L.pos[g.inicio] == null) return;
-    const f = L.pos[g.inicio] + TOP, fim = g.fim && L.pos[g.fim] != null ? L.pos[g.fim] + TOP : f + 1500;
+    const v = g.faixas.filter(l => lx[l] != null && !fechada({ id: l })); if (!v.length || !g.inicio || !I[g.inicio] || I[g.inicio].y == null) return;
+    const f = interp(I[g.inicio].y) + TOP, fim = g.fim && I[g.fim] && I[g.fim].y != null ? interp(I[g.fim].y) + TOP : f + 1500;
     const x1 = lx[v[0]] - (LW / 2) + 6, x2 = lx[v[v.length - 1]] + (LW / 2) - 6;
-    S.push(`<defs><linearGradient id="gg${gi}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g.cor}" stop-opacity=".10"/><stop offset="1" stop-color="${g.cor}" stop-opacity="0"/></linearGradient></defs><rect x="${x1}" y="${f + 40}" width="${x2 - x1}" height="${fim - f}" rx="14" fill="url(#gg${gi})" stroke="${g.cor}" stroke-opacity=".35" stroke-dasharray="3 5"/>`);
+    S.push(`<defs><linearGradient id="gg${gi}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g.cor}" stop-opacity=".10"/><stop offset="1" stop-color="${g.cor}" stop-opacity="0"/></linearGradient></defs><rect x="${x1}" y="${f + 40}" width="${x2 - x1}" height="${Math.max(60, fim - f)}" rx="14" fill="url(#gg${gi})" stroke="${g.cor}" stroke-opacity=".35" stroke-dasharray="3 5"/>`);
     lanesEl.appendChild(el(`<div class="gtag" style="left:${(x1 + x2) / 2}px;top:${f + 92}px;--g:${g.cor}">${esc(g.nome)}</div>`));
     heads.querySelectorAll('.head').forEach(h => { if (v.includes(h.dataset.lane)) h.style.boxShadow = `inset 0 -3px 0 ${g.cor}`; });
   });
-  /* ligações */
+  /* ligações (aparecem ao tocar num item, ou todas se ligado) */
   LIG.forEach(([f, t, k]) => {
     const a = P(f), b = P(t); if (!a || !b) return; let d;
     if (Math.abs(a[0] - b[0]) < 4) { const bx = a[0] - 46; d = `M${a[0]} ${a[1]}C${bx} ${a[1]},${bx} ${b[1]},${b[0]} ${b[1]}`; }
@@ -122,21 +147,144 @@ function render() {
   lanesEl.appendChild(el(`<svg class="wires" width="${x}" height="${L.H + TOP}">${S.join('')}</svg>`));
   /* convergências */
   CONV.forEach(c => {
-    const p = P(c.id); if (!p) return; const left = primeira ? lx[primeira.id] - (hidden.has(primeira.id) ? 17 : LW / 2) : 0;
+    const p = P(c.id); if (!p) return; const left = primeira ? lx[primeira.id] - LW / 2 : 0;
     lanesEl.appendChild(el(`<div class="convband" style="top:${p[1]}px;left:${left}px;width:${x - left}px"></div>`));
     const b = el(nodeHTML(c.id, 'big')); b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; lanesEl.appendChild(b);
   });
-  /* nós */
   ROWS.forEach(r => { const p = P(r.id); if (!p) return; const b = el(nodeHTML(r.id)); b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; lanesEl.appendChild(b); });
   lanesEl.querySelectorAll('.node').forEach(b => b.onclick = () => abrir(b.dataset.id));
+  if (aberto) acender(aberto);
+  atualizarControles();
+  regua(true);
 }
 
-/* ---------- Detalhes ---------- */
+/* ---------- zoom ---------- */
+let zPend = null, zAnc = null;
+function zoomPara(nz, ancY = innerHeight / 2) {
+  nz = Math.min(ZMAX, Math.max(ZMIN, nz)); if (Math.abs(nz - z) < 0.001) return;
+  const t0 = topoCanvas(), ano = inv(ancY + scrollY - t0);
+  z = nz; guardar('zoom', z); render();
+  scrollTo(scrollX, topoCanvas() + interp(ano) - ancY);
+}
+function agendarZoom(nz, ancY) {
+  const prim = zPend == null; zPend = nz; zAnc = ancY;
+  if (prim) requestAnimationFrame(() => { const a = zPend, b = zAnc; zPend = null; zoomPara(a, b); });
+}
+const passo = d => zoomPara(d > 0 ? Math.min(ZMAX, z * 1.35) : Math.max(ZMIN, z / 1.35));
+addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); agendarZoom((zPend ?? z) * Math.exp(-e.deltaY * 0.01), e.clientY); }, { passive: false });
+let pin = null;
+const dist = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+addEventListener('touchstart', e => { if (e.touches.length === 2) pin = { d: dist(e), z, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 }; }, { passive: true });
+addEventListener('touchmove', e => { if (pin && e.touches.length === 2) { e.preventDefault(); agendarZoom(pin.z * dist(e) / pin.d, pin.y); } }, { passive: false });
+addEventListener('touchend', e => { if (e.touches.length < 2) pin = null; });
+document.addEventListener('gesturestart', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (e.key === '+' || e.key === '=') passo(1); else if (e.key === '-' || e.key === '_') passo(-1);
+});
+
+/* ---------- régua da direita ---------- */
+const reguaEl = document.querySelector('.regua'), rTicks = document.getElementById('rTicks'), rAno = document.getElementById('rAno'), rEra = document.getElementById('rEra'), rEv = document.getElementById('rEv'), rCentro = document.getElementById('rCentro');
+const ERAS_Y = ERAS.filter(e => e.inicio && I[e.inicio] && I[e.inicio].y != null).map(e => ({ nome: e.nome, y: I[e.inicio].y })).sort((a, b) => a.y - b.y);
+const CRIACAO = TODOS.filter(n => n.y < -4026.5).sort((a, b) => a.y - b.y);
+const PASSOS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mostrado = null, alvoAno = null, textoAno = '', evAtual = null, animando = false;
+
+function regua(forcar) {
+  if (!L) return;
+  const t0 = topoCanvas(), meio = innerHeight / 2, pTop = scrollY - t0, pC = pTop + meio;
+  /* a régua começa logo abaixo dos títulos das faixas */
+  const r0 = Math.max(0, Math.min(innerHeight * 0.45, heads.getBoundingClientRect().bottom));
+  reguaEl.style.top = r0 + 'px'; rCentro.style.top = (meio - r0) + 'px';
+  const yTop = inv(pTop), yBot = inv(pTop + innerHeight), yC = inv(pC);
+  /* espaçamento das marcas conforme o zoom local */
+  const ppa = Math.max(0.0001, (interp(yC + 5) - interp(yC - 5)) / 10);
+  const passoAno = PASSOS.find(s => s * ppa >= 46) || 1000;
+  const H = [];
+  let ult = -1e9;
+  for (let y = Math.ceil(Math.max(yTop, -4026) / passoAno) * passoAno; y <= Math.min(yBot, 2030) && H.length < 160; y += passoAno) {
+    if (CORTES.some(([a, b]) => y > a && y < b)) continue;
+    const vy = interp(y) - pTop - r0; if (vy < -10) continue; if (vy - ult < 24) continue; ult = vy;
+    const forte = y % (passoAno * 5) === 0;
+    H.push(`<div class="rt ${forte ? 'forte' : ''}" style="top:${vy}px"><span>${fmt(y)}</span></div>`);
+  }
+  const hj = interp(ANO_HOJE) - pTop - r0; if (hj > -20 && hj < innerHeight + 20) H.push(`<div class="rt hoje" style="top:${hj}px"><span>hoje</span></div>`);
+  /* marcadores: itens que estão na tela */
+  lanesEl.querySelectorAll('.node').forEach(b => {
+    const n = I[b.dataset.id], vy = parseFloat(b.style.top) - TOP - pTop - r0; if (vy < -10 || vy > innerHeight + 10) return;
+    H.push(`<button class="rm i${n.imp}" style="top:${vy}px" data-id="${b.dataset.id}" title="${esc(n.t)}${n.d ? ' · ' + esc(n.d) : ''}"></button>`);
+  });
+  rTicks.innerHTML = H.join('');
+  rTicks.querySelectorAll('.rm').forEach(m => m.onclick = () => abrir(m.dataset.id));
+
+  /* ano no centro */
+  let txt, num = null, era = '';
+  if (yC < -4026.5) { const d = CRIACAO.filter(n => n.y <= yC + 3).pop() || CRIACAO[0]; txt = d ? d.t : 'Criação'; era = 'Dias criativos'; }
+  else if (yC >= FUT - 0.5) { txt = 'Futuro'; era = 'Profecias'; }
+  else if (yC > 2030) { txt = 'Futuro'; era = ''; }
+  else { num = yC; const er = ERAS_Y.filter(e => e.y <= yC + 0.5).pop(); era = er ? er.nome : ''; }
+  const corte = CORTES.find(([a, b]) => yC > a + 1 && yC < b - 1 && a > -4026 && b < FUT - 1);
+  rEra.textContent = era; rCentro.classList.toggle('texto', num == null);
+  rCentro.classList.toggle('aprox', !!corte);
+  if (num == null) { mostrado = null; alvoAno = null; textoAno = txt; rAno.textContent = txt; }
+  else { alvoAno = num; if (mostrado == null || reduzir || forcar === 'pular') mostrado = num; animarAno(); }
+  /* item que está passando pelo centro */
+  let perto = null, dmin = 46;
+  lanesEl.querySelectorAll('.node').forEach(b => { const d = Math.abs(parseFloat(b.style.top) - TOP - pC); if (d < dmin) { dmin = d; perto = b.dataset.id; } });
+  if (perto !== evAtual) {
+    evAtual = perto;
+    rEv.classList.remove('on'); void rEv.offsetWidth;
+    if (perto) { rEv.textContent = I[perto].t; rEv.classList.add('on'); rCentro.classList.toggle('ouro', I[perto].imp === 1); pulsar(); }
+    else rCentro.classList.remove('ouro');
+  }
+}
+function animarAno() {
+  if (animando) return; animando = true;
+  const passoA = () => {
+    if (alvoAno == null) { animando = false; return; }
+    const d = alvoAno - mostrado; mostrado = Math.abs(d) < 0.5 ? alvoAno : mostrado + d * 0.22;
+    const t = (rCentro.classList.contains('aprox') ? '≈ ' : '') + fmt(mostrado);
+    if (t !== textoAno) { textoAno = t; rAno.textContent = t; }
+    if (mostrado !== alvoAno) requestAnimationFrame(passoA); else animando = false;
+  };
+  requestAnimationFrame(passoA);
+}
+function pulsar() { rCentro.classList.remove('pulso'); void rCentro.offsetWidth; rCentro.classList.add('pulso'); }
+let rPend = false;
+const agendarRegua = () => { if (rPend) return; rPend = true; requestAnimationFrame(() => { rPend = false; regua(); }); };
+addEventListener('scroll', agendarRegua, { passive: true });
+addEventListener('resize', agendarRegua);
+document.getElementById('zMais').onclick = () => passo(1);
+document.getElementById('zMenos').onclick = () => passo(-1);
+
+/* ---------- controles (camadas, ligações, nível) ---------- */
+const filtrosEl = document.getElementById('filtros');
+CAMADAS.forEach(([id, nome]) => {
+  const b = el(`<button class="cam" data-cam="${id}" aria-pressed="true">${nome}</button>`);
+  b.onclick = () => { camOff.has(id) ? camOff.delete(id) : camOff.add(id); guardar('camadasOff', [...camOff]); render(); };
+  filtrosEl.appendChild(b);
+});
+const bLig = el(`<button class="cam lig"></button>`);
+bLig.onclick = () => { todas = !todas; guardar('todasLigacoes', todas); atualizarControles(); };
+filtrosEl.appendChild(bLig);
+const nivelEl = document.getElementById('zNivel');
+function atualizarControles() {
+  filtrosEl.querySelectorAll('[data-cam]').forEach(b => { const on = !camOff.has(b.dataset.cam); b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on); });
+  bLig.textContent = todas ? 'Ligações: todas' : 'Ligações: ao tocar'; bLig.classList.toggle('off', !todas);
+  document.body.classList.toggle('todas', todas);
+  const nv = nivel(); nivelEl.textContent = NIVEIS[nv].nome; nivelEl.dataset.n = nv;
+}
+nivelEl.onclick = () => { const nv = nivel(); zoomPara(NIVEIS[nv === 3 ? 1 : nv + 1].z); };
+
+/* ---------- detalhes ---------- */
 const sheet = document.getElementById('sheet'), veil = document.getElementById('veil');
 const ROT = { quando: 'Quando e onde', partes: 'Partes', objetivo: 'Objetivo', cumprimento: 'Cumprimento', bilateral: 'Bilateral', revela: 'Revela sobre o descendente' };
 const relacionados = id => [...new Set(LIG.filter(l => l[0] === id || l[1] === id).map(l => l[0] === id ? l[1] : l[0]))];
+let aberto = null;
+function acender(id) { document.querySelectorAll('.wires .lk,.wires .chainl').forEach(p => p.classList.toggle('hot', p.dataset.a === id || p.dataset.b === id)); }
 function abrir(id) {
-  const n = I[id]; if (!n) return;
+  const n = I[id]; if (!n) return; aberto = id;
   document.getElementById('sIcon').innerHTML = svg(n.ic);
   document.getElementById('sTitle').textContent = n.t;
   document.getElementById('sDate').textContent = n.d || '';
@@ -146,7 +294,7 @@ function abrir(id) {
   const rel = document.getElementById('sRel'); rel.innerHTML = '';
   relacionados(id).forEach(o => { if (!I[o]) return; const b = el(`<button class="chip">↔ ${esc(I[o].t)}</button>`); b.onclick = () => { fechar(); irPara(o); }; rel.appendChild(b); });
   rel.appendChild(el(`<a class="abrir" href="${BASE}i/${id}/">Abrir página completa →</a>`));
-  document.querySelectorAll('.wires .lk,.wires .chainl').forEach(p => p.classList.toggle('hot', p.dataset.a === id || p.dataset.b === id));
+  acender(id);
   document.body.classList.add('focus'); sheet.classList.add('on'); veil.classList.add('on');
   history.replaceState(null, '', '#' + id);
 }
@@ -155,10 +303,20 @@ function abrirFaixa(l) {
   document.getElementById('sText').innerHTML = `<div class="txt"><p>${esc(l.descricao)}</p></div>`; document.getElementById('sRef').textContent = l.refs || '';
   document.getElementById('sRel').innerHTML = ''; sheet.classList.add('on'); veil.classList.add('on');
 }
-function fechar() { sheet.classList.remove('on'); veil.classList.remove('on'); document.body.classList.remove('focus'); document.querySelectorAll('.wires .hot').forEach(p => p.classList.remove('hot')); }
+function fechar() { aberto = null; sheet.classList.remove('on'); veil.classList.remove('on'); document.body.classList.remove('focus'); document.querySelectorAll('.wires .hot').forEach(p => p.classList.remove('hot')); }
+/* garante que o item esteja desenhado (liga a camada, abre a faixa ou aumenta o zoom) */
+function garantir(id) {
+  const n = I[id]; if (!n || !n.f) return false; let mudou = false;
+  if (camOff.has(n.cam)) { camOff.delete(n.cam); guardar('camadasOff', [...camOff]); mudou = true; }
+  if (hidden.has(n.f)) { hidden.delete(n.f); mudou = true; }
+  if (n.imp > nivel()) { z = NIVEIS[n.imp].z; guardar('zoom', z); mudou = true; }
+  if (mudou) render();
+  return true;
+}
 function irPara(id) {
+  if (!garantir(id)) return;
   const b = document.querySelector(`.node[data-id="${CSS.escape(id)}"]`); if (!b) return;
-  b.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+  b.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center', inline: 'center' });
   const c = b.querySelector('.circ'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
 }
 veil.onclick = fechar; document.getElementById('close').onclick = fechar;

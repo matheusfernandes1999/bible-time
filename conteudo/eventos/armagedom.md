@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Armagedom
 icone: lightning
 faixa: povo

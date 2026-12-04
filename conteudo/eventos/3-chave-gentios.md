@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: '3ª chave: gentios'
 icone: keys
 faixa: povo

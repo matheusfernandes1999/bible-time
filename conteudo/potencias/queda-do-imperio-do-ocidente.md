@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Queda do Império do Ocidente
 icone: ruins
 faixa: roma

@@ -6,11 +6,19 @@ import { dadosLinhaDoTempo } from '../lib/modelo.mjs';
 const dados = dadosLinhaDoTempo(modelo());
 const json = fixBase(JSON.stringify(dados)).replace(/</g, '\\u003c');
 ---
-<Base titulo="Linha do tempo bíblica" ativo="linha">
-  <div class="intro"><p>A altura acompanha os anos (com cortes ≈ nos períodos vazios). Linhas contínuas: sequência. Tracejadas: relações. Toque num círculo para ver detalhes e acender as ligações dele. Use − no título de uma faixa para recolhê-la.</p></div>
+<Base titulo="Linha do tempo bíblica" ativo="linha" classe="pg-linha">
+  <div class="intro"><p>A altura acompanha os anos. Dê zoom (pinça, Ctrl + roda do mouse ou os botões + e − à direita) para ver mais ou menos detalhes. Toque num círculo para ver detalhes e acender as ligações dele.</p></div>
   <div class="eras" id="eras"></div>
+  <div class="eras filtros" id="filtros"></div>
   <div id="heads"></div>
-  <div class="wrap"><div id="ruler" style="position:sticky"></div><div id="canvas"><div id="lanes"></div></div></div>
+  <div class="wrap"><div id="canvas"><div id="lanes"></div></div></div>
+  <div class="mira" aria-hidden="true"></div>
+  <aside class="regua" aria-label="Régua de anos">
+    <div class="rtrilho"></div>
+    <div id="rTicks"></div>
+    <div class="rcentro" id="rCentro"><div class="rera" id="rEra"></div><div class="rano" id="rAno" aria-live="polite"></div><div class="rev" id="rEv"></div></div>
+    <div class="rzoom"><button id="zMais" aria-label="Mais zoom">+</button><button class="rnivel" id="zNivel" title="Nível de detalhe (toque para trocar)"></button><button id="zMenos" aria-label="Menos zoom">−</button></div>
+  </aside>
   <div class="veil" id="veil"></div>
   <section class="sheet" id="sheet" role="dialog">
     <button class="close" id="close" aria-label="Fechar">×</button>

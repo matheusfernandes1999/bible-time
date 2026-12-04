@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Ordem de Artaxerxes
 icone: prophecy
 faixa: medo

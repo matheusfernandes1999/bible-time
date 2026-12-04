@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Império dividido em quatro
 icone: split
 faixa: grecia

@@ -1,5 +1,6 @@
 ---
 tipo: pacto
+importancia: 1
 titulo: Pacto da Lei
 icone: tablets
 data: -1513

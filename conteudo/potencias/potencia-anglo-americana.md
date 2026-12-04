@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Potência Anglo-Americana
 icone: globe
 faixa: anglo

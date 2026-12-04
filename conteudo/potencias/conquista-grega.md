@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Conquista grega
 icone: column
 faixa: medo

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Joio lançado no fogo
 icone: fire
 faixa: serp

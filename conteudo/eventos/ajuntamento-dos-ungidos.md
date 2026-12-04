@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Ajuntamento dos ungidos
 icone: ascend
 faixa: povo

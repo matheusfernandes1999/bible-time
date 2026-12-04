@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Daniel / Nabucodonosor
 icone: statue
 faixa: povo

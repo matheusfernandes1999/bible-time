@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 1
 titulo: No princípio
 icone: light
 faixa: povo

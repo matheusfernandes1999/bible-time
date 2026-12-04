@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Diabo preso
 icone: chain
 faixa: serp

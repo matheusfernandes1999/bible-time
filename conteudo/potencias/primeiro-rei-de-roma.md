@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Primeiro rei de Roma
 icone: crownDark
 faixa: roma

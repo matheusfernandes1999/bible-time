@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Corpo Governante = escravo fiel
 icone: group
 faixa: povo

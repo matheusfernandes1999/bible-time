@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Província romana
 icone: eagle
 faixa: grecia

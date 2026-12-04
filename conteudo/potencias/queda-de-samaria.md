@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Queda de Samaria
 icone: ruins
 faixa: assiria

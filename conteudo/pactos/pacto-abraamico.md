@@ -1,5 +1,6 @@
 ---
 tipo: pacto
+importancia: 1
 titulo: Pacto abraâmico
 icone: covenant
 data: -1943

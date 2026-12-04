@@ -1,5 +1,6 @@
 ---
 tipo: pacto
+importancia: 1
 titulo: Novo pacto
 icone: cup
 data: 33

@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 3
 titulo: Ninrode
 icone: hunter
 faixa: ca

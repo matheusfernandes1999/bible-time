@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Ninrode constrói Nínive
 icone: assyria
 faixa: assiria

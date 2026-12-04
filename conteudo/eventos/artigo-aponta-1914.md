@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Artigo aponta 1914
 icone: prophecy
 faixa: povo

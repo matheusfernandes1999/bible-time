@@ -1,5 +1,6 @@
 ---
 tipo: pacto
+importancia: 1
 titulo: Pacto do Reino
 icone: crownR
 data: 33

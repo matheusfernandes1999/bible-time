@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Gogue e Magogue
 icone: army
 faixa: serp

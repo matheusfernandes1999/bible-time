@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Joio ajuntado em feixes
 icone: sheaf
 faixa: serp

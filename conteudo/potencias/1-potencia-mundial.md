@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: 1ª potência mundial
 icone: pyramid
 faixa: egito

@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 2
 titulo: Pecado original
 icone: fruit
 faixa: povo

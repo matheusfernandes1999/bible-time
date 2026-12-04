@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Enoque é levado
 icone: ascend
 faixa: povo

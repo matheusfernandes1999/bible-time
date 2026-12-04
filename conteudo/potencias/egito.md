@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Egito
 icone: pyramid
 faixa: egito

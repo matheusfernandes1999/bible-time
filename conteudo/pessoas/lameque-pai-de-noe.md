@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 3
 titulo: Lameque (pai de Noé)
 icone: person
 faixa: povo

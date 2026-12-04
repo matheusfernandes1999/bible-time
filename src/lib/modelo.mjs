@@ -132,6 +132,9 @@ export function carregar(raiz = process.cwd()) {
     it.tipo = f.tipo;
     it.icone = f.icone || 'light';
     it.tags = lista(f.tags);
+    it.importancia = f.importancia == null ? 3 : Number(f.importancia);
+    if (![1, 2, 3].includes(it.importancia)) { avisos.push(`${it.arquivo}: "importancia" deve ser 1, 2 ou 3`); it.importancia = 3; }
+    it.camada = it.arquivo.split(/[\\/]/)[1] || 'eventos';
     it.html = marked.parse(it.corpo.replace(/\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_, a, t) => {
       const alvo = nomes.get(normalizar(a));
       return alvo && alvo !== 'AMBIGUO' ? `<a href="@@BASE@@i/${alvo.slug}/">${t || alvo.titulo}</a>` : (t || a);
@@ -208,7 +211,7 @@ export function dadosLinhaDoTempo(m) {
     grupos: m.grupos, eras: m.eras,
     escala: { K: esc.pixels_por_ano || 1.15, MIN: esc.espaco_minimo || 132, CMIN: esc.espaco_convergencia || 170, FUT: INICIO_FUTURO, INI: INICIO_CRIACAO, cortes },
     itens: Object.fromEntries(m.itens.map(it => [it.slug, {
-      t: it.rotulo, tit: it.titulo, tipo: it.tipo, ic: it.icone, d: it.dataTexto, html: it.html, refs: it.refs, campos: it.campos,
+      t: it.rotulo, tit: it.titulo, tipo: it.tipo, imp: it.importancia, cam: it.camada, ic: it.icone, d: it.dataTexto, html: it.html, refs: it.refs, campos: it.campos,
       ...(vis.has(it.slug) ? { f: it.faixa, y: it.pos, conv: !!it.fm.convergencia, brk: !!it.fm.nova_linha, dia: !!/^(criação)$/.test(it.especial || '') } : {}),
       ...(it.periodoAte ? { ate: it.periodoAte.slug, ptxt: it.fm.periodo_texto || '' } : {}),
     }])),

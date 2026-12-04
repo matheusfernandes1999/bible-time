@@ -1,5 +1,6 @@
 ---
 tipo: pacto
+importancia: 1
 titulo: Pacto à maneira de Melquisedeque
 icone: kingPriest
 data: 29

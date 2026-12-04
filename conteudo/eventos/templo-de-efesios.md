@@ -1,5 +1,6 @@
 ---
 tipo: evento
+importancia: 3
 titulo: Templo de Efésios
 icone: templePeople
 faixa: templo

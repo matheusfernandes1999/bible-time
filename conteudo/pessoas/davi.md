@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 2
 titulo: Davi
 rotulo: Rei Davi
 icone: crownR

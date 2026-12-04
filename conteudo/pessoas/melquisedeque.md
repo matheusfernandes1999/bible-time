@@ -1,5 +1,6 @@
 ---
 tipo: pessoa
+importancia: 2
 titulo: Melquisedeque
 icone: kingPriest
 faixa: povo
