@@ -78,18 +78,75 @@ const FILEIRAS = [
 const REPETE = { antes: 'abel', slugs: ['eva', 'adao'], rot: 'Pais de' };
 const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram uma pilha */
 /* itens que moram na coluna de um irmão sem serem filhos dele nos dados */
-const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', babel: 'ca', 'ninrode-constroi-ninive': 'ca', gregos: 'jafe', egito: 'ca' };
+const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim' };
 /* itens que aparecem na parte anterior (para ficarem na coluna certa) */
 const MOVER_PARA_ANTERIOR = ['egito'];
 for (const slug of MOVER_PARA_ANTERIOR) {
   const i = secoes.findIndex(x => x.nos.some(n => n.slug === slug));
   if (i > 0) { const n = secoes[i].nos.find(o => o.slug === slug); secoes[i].nos = secoes[i].nos.filter(o => o !== n); secoes[i - 1].nos.push(n); }
 }
+
+/* Mapa dos filhos de Noé: uma coluna (raia) por descendente, e a altura de cada item segue o ano (a cronologia manda) */
+const MAPA = {
+  pais: [{ slug: 'jafe', x: 1 }, { slug: 'sem', x: 3 }, { slug: 'ca', x: 5 }],
+  filhos: { jafe: ['java', 'madai'], sem: ['assur', 'arpaxade'], ca: ['cuxe', 'mizraim'] },
+  raias: [['java', 'gregos'], ['madai'], ['assur', 'assiria', 'ninrode-constroi-ninive'], ['arpaxade', 'sela', 'eber', 'pelegue', 'reu', 'serugue', 'naor', 'tera'], ['cuxe', 'ninrode', 'babel'], ['mizraim', 'babilonia', 'egito']],
+  rotulos: { 'ninrode-constroi-ninive': 'Nínive' },
+  nota: { raia: 1, texto: 'Medos, bem mais à frente: por volta de 900 AEC' },
+  K: 2.6, ANO0: 2368, Y0: 140, NODE: 44, ITEM: 66,
+};
+const MAPA_SLUGS = new Set([...MAPA.pais.map(p => p.slug), ...MAPA.raias.flat()]);
+function montarMapa(nos) {
+  const { K, ANO0, Y0, NODE, ITEM } = MAPA;
+  const por = new Map(nos.map(n => [n.slug, n]));
+  const yAno = slug => Y0 + (ANO0 + m.porSlug.get(slug).pos) * K; /* pos é negativo (AEC) */
+  const itens = [], y = {}, cx = {};
+  MAPA.pais.forEach(p => { if (por.has(p.slug)) { y[p.slug] = 0; cx[p.slug] = p.x; itens.push({ n: por.get(p.slug), x: p.x, y: 0, pai: true, t: por.get(p.slug).t }); } });
+  MAPA.raias.forEach((r, i) => r.forEach(sl => { if (por.has(sl)) { y[sl] = Math.round(yAno(sl)); cx[sl] = i + 0.5; itens.push({ n: por.get(sl), x: i + 0.5, y: y[sl], t: MAPA.rotulos[sl] || por.get(sl).t }); } }));
+  const baixo = Math.max(...itens.map(i => i.y));
+  const H = baixo + ITEM + 24;
+  const ps = []; const L = (x1, y1, x2, y2) => ps.push(`M${x1} ${y1}L${x2} ${y2}`);
+  /* raias: pontilhado entre um item e o seguinte */
+  MAPA.raias.forEach((r, i) => {
+    const l = r.filter(sl => y[sl] != null).sort((a, b) => y[a] - y[b]);
+    for (let k = 0; k < l.length - 1; k++) if (y[l[k + 1]] - (y[l[k]] + ITEM) > 6) L(i + 0.5, y[l[k]] + ITEM, i + 0.5, y[l[k + 1]] - 4);
+  });
+  const notaY = H - 58;
+  const ult = (MAPA.raias[MAPA.nota.raia] || []).filter(sl => y[sl] != null).map(sl => y[sl]);
+  if (ult.length) L(MAPA.nota.raia + 0.5, Math.max(...ult) + ITEM, MAPA.nota.raia + 0.5, notaY - 4);
+  /* pais -> filhos (chaves) */
+  const RAIL = 100;
+  MAPA.pais.forEach(p => {
+    const fs = (MAPA.filhos[p.slug] || []).filter(sl => y[sl] != null);
+    if (!fs.length) return;
+    L(p.x, NODE + 22, p.x, RAIL);
+    L(Math.min(...fs.map(sl => cx[sl])), RAIL, Math.max(...fs.map(sl => cx[sl])), RAIL);
+    fs.forEach(sl => L(cx[sl], RAIL, cx[sl], y[sl] - 4));
+  });
+  /* Ninrode invadiu a Assíria e construiu Nínive */
+  if (y.ninrode != null && y.assiria != null && y['ninrode-constroi-ninive'] != null) {
+    const meio = Math.round((y.eber + ITEM + y.pelegue) / 2);
+    const yN = y.ninrode + 22, yA = y.assiria + 22, yV = y['ninrode-constroi-ninive'] + 22;
+    ps.push(`M4.14 ${yN}C4.02 ${yN} 4.06 ${meio} 3.9 ${meio}L3 ${meio}`);
+    L(3, Math.min(yA, meio), 3, yV); L(3, yA, 2.87, yA); L(3, yV, 2.87, yV);
+  }
+  /* Babel -> Babilônia */
+  if (y.babel != null && y.babilonia != null) L(4.88, y.babel + 22, 5.12, y.babilonia + 22);
+  /* marcas de ano na lateral */
+  const marcas = []; for (let a = 2350; a >= 2000; a -= 50) marcas.push({ ano: a, y: Math.round(Y0 + (ANO0 - a) * K) });
+  return { mapa: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos: itens.map(i => i.n), itens, h: H, d: ps.join(''), marcas, nota: MAPA.nota.texto, notaX: MAPA.nota.raia, notaY, desc: {} };
+}
 const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
 for (const s of secoes) {
   const blocos = [], usados = new Set();
   for (const n of s.nos) {
     if (usados.has(n.slug)) continue;
+    if (MAPA_SLUGS.has(n.slug)) {
+      const nos = s.nos.filter(o => MAPA_SLUGS.has(o.slug));
+      nos.forEach(o => usados.add(o.slug));
+      blocos.push(montarMapa(nos));
+      continue;
+    }
     if (n.slug === REPETE.antes) {
       const rs = REPETE.slugs.map(k => todosNos.get(k)).filter(Boolean).map(o => ({ ...o, ref: o.slug, slug: o.slug + '~r', ano: null, lacuna: null }));
       blocos.push({ repete: true, rotFixo: REPETE.rot, nos: rs, desc: {} });
@@ -183,7 +240,23 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
             return (
               <>
                 {(bl.ref || n).lacuna && <div class="lacuna"><span>{(bl.ref || n).lacuna}</span></div>}
-                {bl.pilhaEv ? <div class="evpilha">{pilha(bl.nos, 'itens', 'solta')}</div> : bl.nos.length > 1 ? (
+                {bl.mapa ? (
+                  <div class="mapa" style={`--h:${bl.h}px`}>
+                    {bl.marcas.map(t => <span class="reg" style={`top:${t.y}px`}>{t.ano}</span>)}
+                    <div class="mapa-int" style={`height:${bl.h}px`}>
+                      <svg class="mapa-svg" viewBox={`0 0 6 ${bl.h}`} preserveAspectRatio="none" aria-hidden="true"><path d={bl.d}></path></svg>
+                      {bl.itens.map(it => (
+                        <div class={`passo mp${it.pai ? ' pai' : ''}`} style={`--cx:${it.x};top:${it.y}px;--x:0px`}>
+                          <button class={`no ${it.n.estilo} i${it.n.imp}`} data-id={it.n.slug} aria-label={it.n.t}>
+                            <span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${it.n.ic}</svg>`}></span>
+                          </button>
+                          <span class="rotulo">{it.t}</span>
+                        </div>
+                      ))}
+                      <div class="nota-mapa" style={`top:${bl.notaY}px;left:calc(${bl.notaX} / 6 * 100%)`}>{bl.nota}</div>
+                    </div>
+                  </div>
+                ) : bl.pilhaEv ? <div class="evpilha">{pilha(bl.nos, 'itens', 'solta')}</div> : bl.nos.length > 1 ? (
                   <div class="irmaos">
                     {(bl.ref || n).ano && <span class="ano">{(bl.ref || n).ano}</span>}
                     {bl.rot && <span class="irmaos-rot">{bl.rot}<b>{bl.nos.length}</b></span>}
@@ -332,6 +405,8 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         if (bl.classList.contains('passo')) {
           var no = bl.querySelector('.no'), r = bl.querySelector('.rotulo'), a = pos(no, raiz), b = pos(r, raiz);
           fim.push({ x: a.x + a.w / 2, y: a.y - 4 }); ini.push({ x: a.x + a.w / 2, y: b.y + b.h + 4 });
+        } else if (bl.classList.contains('mapa')) {
+          [].forEach.call(bl.querySelectorAll('.mp.pai'), function (p) { var a = pos(p.querySelector('.no'), raiz); fim.push({ x: a.x + a.w / 2, y: a.y - 4 }); });
         } else if (bl.classList.contains('evpilha')) {
           var p = bl.querySelector('.pilha'), q = pos(p, raiz), rs = [].filter.call(p.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz);
           fim.push({ x: q.x + q.w / 2, y: q.y + 2 }); ini.push({ x: q.x + q.w / 2, y: u.y + u.h + 4 });
@@ -355,7 +430,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         var svg = cam.querySelector(':scope > .liga');
         if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'liga'); svg.setAttribute('aria-hidden', 'true'); cam.insertBefore(svg, cam.firstChild); }
         if (!cam.offsetHeight) return;
-        var blocos = [].filter.call(cam.children, function (c) { return c.classList.contains('passo') || c.classList.contains('irmaos') || c.classList.contains('evpilha'); });
+        var blocos = [].filter.call(cam.children, function (c) { return c.classList.contains('passo') || c.classList.contains('irmaos') || c.classList.contains('evpilha') || c.classList.contains('mapa'); });
         var d = '';
         function curva(a, b) {
           var k = Math.max(14, Math.abs(b.y - a.y) / 2);
