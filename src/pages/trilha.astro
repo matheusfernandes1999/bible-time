@@ -51,7 +51,20 @@ const secoes = grupos.map((g, gi) => ({
   }),
 }));
 const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
-const json = JSON.stringify(dados).replace(/</g, '\\u003c');
+/* relacionados (nos dois sentidos) e dados curtos de cada um, inclusive dos que estão fora da trilha */
+const naTrilha = new Set(Object.keys(dados));
+const rel = {};
+for (const l of m.ligacoes) {
+  if (naTrilha.has(l.de)) (rel[l.de] ||= new Set()).add(l.para);
+  if (naTrilha.has(l.para)) (rel[l.para] ||= new Set()).add(l.de);
+}
+const curtos = {};
+for (const lista of Object.values(rel)) for (const o of lista) {
+  const it = m.porSlug.get(o); if (!it || curtos[o]) continue;
+  curtos[o] = { t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), e: estilo(it), p: it.pos ?? null, trilha: naTrilha.has(o) };
+}
+for (const k of naTrilha) { const it = m.porSlug.get(k); dados[k].p = it.pos; }
+const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entries(rel).map(([k, v]) => [k, [...v]])), curtos }).replace(/</g, '\\u003c');
 ---
 <Base titulo="Trilha · Linha do tempo bíblica" ativo="trilha" classe="pg-trilha">
   <main class="trilha">
@@ -96,8 +109,11 @@ const json = JSON.stringify(dados).replace(/</g, '\\u003c');
   <script type="application/json" id="tdados" set:html={json}></script>
   <script is:inline define:vars={{ BASE }}>
     (function () {
-      var D = JSON.parse(document.getElementById('tdados').textContent);
-      var folha = document.getElementById('folha'), veu = document.getElementById('veu');
+      var TODOS = JSON.parse(document.getElementById('tdados').textContent), D = TODOS.itens, REL = TODOS.rel, C = TODOS.curtos;
+      var trilha = document.querySelector('.trilha'), folha = document.getElementById('folha'), veu = document.getElementById('veu');
+      var reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var esc = function (t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var ativo = null;
       function abrir(id) {
         var n = D[id]; if (!n) return;
         var f = document.getElementById('fIc'); f.className = 'no mini ' + n.e; f.innerHTML = '<span class="face"><svg viewBox="0 0 100 100">' + n.ic + '</svg></span>';
@@ -109,12 +125,76 @@ const json = JSON.stringify(dados).replace(/</g, '\\u003c');
         folha.classList.add('on'); veu.classList.add('on');
       }
       function fechar() { folha.classList.remove('on'); veu.classList.remove('on'); }
+      var noDe = function (id) { return trilha.querySelector('.no[data-id="' + CSS.escape(id) + '"]'); };
+      function naTela(id) {
+        var b = noDe(id); if (!b) return false; var r = b.getBoundingClientRect();
+        return r.top > 150 && r.bottom < innerHeight - 20;
+      }
+      function limpar() {
+        ativo = null; trilha.classList.remove('realce');
+        trilha.querySelectorAll('.passo.foco,.passo.viz').forEach(function (p) { p.classList.remove('foco', 'viz'); });
+        trilha.querySelectorAll('.t-fantasmas').forEach(function (c) { c.classList.remove('on'); setTimeout(function () { c.remove(); }, 250); });
+      }
+      /* toque 1: destaca o item e faz os relacionados surgirem em volta; toque 2 (ou "Detalhes"): abre a folha */
+      function focar(id) {
+        var rel = (REL[id] || []).filter(function (o) { return C[o]; });
+        var fora = rel.filter(function (o) { return !(C[o].trilha && naTela(o)); });
+        if (!fora.length) { limpar(); abrir(id); return; }
+        limpar(); ativo = id;
+        var b = noDe(id), passo = b.closest('.passo');
+        trilha.classList.add('realce'); passo.classList.add('foco');
+        rel.forEach(function (o) { var x = noDe(o); if (x) x.closest('.passo').classList.add('viz'); });
+        /* deixa espaço em volta: o item vai para perto do meio da tela */
+        var p0 = D[id].p, cima = [], baixo = [];
+        fora.forEach(function (o) { (C[o].p != null && C[o].p < p0 ? cima : baixo).push(o); });
+        var lin = function (n) { return Math.ceil(n / 3); };
+        var yTela = cima.length ? 120 + lin(cima.length) * 114 + 50 : 230;
+        yTela = Math.max(170, Math.min(yTela, innerHeight - lin(baixo.length) * 114 - 120));
+        scrollTo({ top: b.getBoundingClientRect().top + b.offsetHeight / 2 + scrollY - yTela, behavior: reduzir ? 'auto' : 'smooth' });
+        var base = trilha.getBoundingClientRect(), r = b.getBoundingClientRect();
+        var cx = r.left + r.width / 2 - base.left, cy = r.top + r.height / 2 - base.top;
+        var camada = document.createElement('div'); camada.className = 't-fantasmas';
+        var fios = [], html = [];
+        var largura = trilha.clientWidth, POR_LINHA = 3, PASSO_X = Math.min(124, (largura - 40) / 3);
+        [[cima, -1], [baixo, 1]].forEach(function (par) {
+          var lista = par[0], dir = par[1];
+          lista.forEach(function (o, i) {
+            var linha = Math.floor(i / POR_LINHA), col = i % POR_LINHA, naLinha = Math.min(POR_LINHA, lista.length - linha * POR_LINHA);
+            var x = largura / 2 + (col - (naLinha - 1) / 2) * PASSO_X;
+            var y = cy + dir * (dir < 0 ? 150 : 175) + dir * linha * 114;
+            var n = C[o], dist = '';
+            if (n.p != null && p0 != null && n.p >= -4026.5 && p0 >= -4026.5) { var a = Math.round(Math.abs(n.p - p0)); dist = a ? a.toLocaleString('pt-BR') + (a === 1 ? ' ano ' : ' anos ') + (n.p < p0 ? 'antes' : 'depois') : 'mesmo ano'; }
+            var y0 = cy + dir * 44;
+            fios.push('<path d="M' + cx + ' ' + y0 + 'C' + cx + ' ' + (y0 + dir * 50) + ',' + x + ' ' + (y - dir * 70) + ',' + x + ' ' + (y - dir * 30) + '" pathLength="1"/>');
+            html.push('<button class="t-fantasma" data-id="' + o + '" style="left:' + x + 'px;top:' + y + 'px;--dx:' + (cx - x) + 'px;--dy:' + (cy - y) + 'px;--atraso:' + (i * 55) + 'ms">' +
+              '<span class="no ' + n.e + '"><span class="face"><svg viewBox="0 0 100 100">' + n.ic + '</svg></span></span>' +
+              '<span class="t-frotulo">' + (dir < 0 ? '↑ ' : '↓ ') + esc(n.t) + '<em>' + esc(dist || n.d) + '</em></span></button>');
+          });
+        });
+        camada.innerHTML = '<svg class="t-fios">' + fios.join('') + '</svg>' + html.join('') +
+          '<button class="t-detalhes" style="left:' + cx + 'px;top:' + (cy + 54) + 'px">Detalhes ›</button>';
+        trilha.appendChild(camada);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { camada.classList.add('on'); }); });
+        camada.querySelector('.t-detalhes').onclick = function (e) { e.stopPropagation(); var a = ativo; limpar(); abrir(a); };
+        camada.querySelectorAll('.t-fantasma').forEach(function (g) {
+          g.onclick = function (e) {
+            e.stopPropagation(); var o = g.dataset.id; limpar();
+            var x = noDe(o);
+            if (x) { x.closest('.passo').classList.add('visto'); x.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center' }); setTimeout(function () { x.classList.remove('pulo'); void x.offsetWidth; x.classList.add('pulo'); }, 450); }
+            else location.href = BASE + 'i/' + o + '/';
+          };
+        });
+      }
       document.querySelectorAll('.trilha .no').forEach(function (b) {
-        b.addEventListener('click', function () {
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
           b.classList.remove('pulo'); void b.offsetWidth; b.classList.add('pulo');
-          setTimeout(function () { abrir(b.dataset.id); }, 160);
+          var id = b.dataset.id;
+          if (ativo === id) { limpar(); setTimeout(function () { abrir(id); }, 120); return; }
+          setTimeout(function () { focar(id); }, 140);
         });
       });
+      document.addEventListener('click', function (e) { if (ativo && !e.target.closest('.t-fantasma,.t-detalhes,.no')) limpar(); });
       veu.onclick = fechar;
       addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
       /* arrastar a folha para baixo fecha */

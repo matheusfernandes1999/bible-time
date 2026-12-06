@@ -1,6 +1,6 @@
 /* Trilha (protótipo estilo Duolingo) */
 .pg-trilha{--verde:#58cc02;--verde2:#58a700;--azul:#1cb0f6;--azul2:#1899d6;--roxo:#ce82ff;--roxo2:#a568cc;--ouro:#ffc800;--ouro2:#e0a800;--vermelho:#ff4b4b;--vermelho2:#d33131}
-.trilha{max-width:460px;margin:0 auto;padding:6px 0 120px;font-family:inherit}
+.trilha{position:relative;max-width:460px;margin:0 auto;padding:6px 0 120px;font-family:inherit}
 
 /* faixa da seção (fica presa no topo) */
 .faixa-secao{position:sticky;top:8px;z-index:5;margin:10px 12px 8px;border-radius:16px;padding:12px 14px 12px 16px;display:flex;align-items:center;justify-content:space-between;color:#fff;box-shadow:0 4px 0 var(--c2)}
@@ -72,3 +72,26 @@
 .t-botao{display:block;text-align:center;background:var(--azul);color:#fff;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:14px;padding:13px;box-shadow:0 5px 0 var(--azul2);text-decoration:none}
 .t-botao:active{transform:translateY(3px);box-shadow:0 2px 0 var(--azul2)}
 @media (prefers-reduced-motion:reduce){.passo,.ilustra{transition:none}.balao,.ilustra svg,.no.ouro::after{animation:none}}
+
+/* ---- foco: relacionados surgem em volta ---- */
+.passo{transition:opacity .45s ease,transform .5s cubic-bezier(.2,1.4,.4,1),filter .3s}
+.trilha.realce .passo.visto:not(.foco):not(.viz){opacity:.18;filter:saturate(.4)}
+.trilha.realce .ilustra{opacity:.15}
+.trilha.realce .passo.viz .no{box-shadow:0 7px 0 var(--c2),0 0 0 5px color-mix(in srgb,var(--c) 35%,transparent)}
+.t-fantasmas{position:absolute;inset:0;pointer-events:none;z-index:6}
+.t-fios{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.t-fios path{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;opacity:.55;stroke-linecap:round;transition:stroke-dashoffset .5s ease-out .05s}
+.t-fantasmas.on .t-fios path{stroke-dashoffset:0}
+.t-fantasma{position:absolute;display:flex;flex-direction:column;align-items:center;width:118px;margin-left:-59px;margin-top:-30px;background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;opacity:0;transform:translate(var(--dx),var(--dy)) scale(.25);transition:transform .5s cubic-bezier(.2,1.35,.4,1) var(--atraso),opacity .3s ease var(--atraso);-webkit-tap-highlight-color:transparent}
+.t-fantasmas.on .t-fantasma{opacity:1;transform:none}
+.t-fantasma .no{width:56px;height:52px;box-shadow:0 5px 0 var(--c2);pointer-events:none}
+.t-fantasma .no .face{width:40px;height:40px}
+.t-fantasma .no::after{display:none}
+.t-frotulo{margin-top:8px;background:var(--card);border:1.5px solid var(--borda2);border-radius:10px;padding:3px 7px;font-size:11px;font-weight:800;line-height:1.2;color:var(--ink);box-shadow:0 3px 0 var(--borda2)}
+.t-frotulo em{display:block;font-style:normal;font-weight:600;font-size:10px;color:var(--muted)}
+.t-detalhes{position:absolute;transform:translate(-50%,0) scale(.6);opacity:0;pointer-events:auto;background:var(--azul);color:#fff;border:0;border-radius:99px;padding:6px 14px;font-weight:800;font-size:12px;box-shadow:0 4px 0 var(--azul2);transition:transform .35s cubic-bezier(.2,1.4,.4,1) .15s,opacity .25s .15s;z-index:2}
+.t-fantasmas.on .t-detalhes{transform:translate(-50%,0);opacity:1}
+.trilha.realce .passo.foco .rotulo{opacity:0}
+@media (prefers-reduced-motion:reduce){.t-fantasma,.t-fios path,.t-detalhes{transition:none}}
+.faixa-secao{transition:opacity .3s}
+.trilha.realce .faixa-secao{opacity:.12;pointer-events:none}
