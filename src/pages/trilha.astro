@@ -8,20 +8,26 @@ import { anoTexto } from '../lib/modelo.mjs';
 
 const m = modelo();
 const ic = k => m.icones[k] || m.icones.light || '';
-const INICIO = 'dia-1', FIM = 'diluvio-global';
-const pInicio = m.porSlug.get(INICIO).pos, pFim = m.porSlug.get(FIM).pos;
-const itens = m.itens.filter(i => i.pos != null && i.pos >= pInicio && i.pos <= pFim).sort((a, b) => a.pos - b.pos);
+const itens = m.itens.filter(i => i.faixa && i.pos != null).sort((a, b) => a.pos - b.pos);
+const idx = slug => itens.findIndex(i => i.slug === slug);
+const antesDe = slug => itens[idx(slug) - 1]?.slug;
 
-/* seções (como as unidades do Duolingo) */
+/* seções (como as unidades do Duolingo): as duas primeiras são fixas, o resto segue as eras */
+const CORES = ['roxo', 'verde', 'azul'];
 const SECOES = [
-  { nome: 'Os dias criativos', parte: 'Parte 1', cor: 'roxo', ate: 'dia-7', emblema: 'light' },
-  { nome: 'O Éden', parte: 'Parte 2', cor: 'verde', ate: 'expulsao-do-paraiso', emblema: 'promise' },
-  { nome: 'Antes do Dilúvio', parte: 'Parte 3', cor: 'azul', ate: FIM, emblema: 'ark' },
+  { nome: 'Os dias criativos', ate: 'dia-7', emblema: 'light' },
+  { nome: 'O Éden', ate: 'expulsao-do-paraiso', emblema: 'promise' },
 ];
+const eras = m.eras.slice(1);
+eras.forEach((e, i) => {
+  const prox = eras[i + 1];
+  SECOES.push({ nome: e.nome, descricao: e.descricao, ate: prox ? antesDe(prox.inicio) : itens[itens.length - 1].slug, emblema: m.porSlug.get(e.inicio)?.icone || 'light' });
+});
+SECOES.forEach((s, i) => { s.parte = `Parte ${i + 1}`; s.cor = CORES[i % CORES.length]; });
 const grupos = []; let atual = [], si = 0;
 for (const it of itens) {
   atual.push(it);
-  if (it.slug === SECOES[si].ate) { grupos.push({ ...SECOES[si], itens: atual }); atual = []; si++; }
+  if (it.slug === SECOES[si]?.ate) { grupos.push({ ...SECOES[si], itens: atual }); atual = []; si++; }
 }
 if (atual.length) grupos.push({ ...SECOES[Math.min(si, SECOES.length - 1)], itens: atual });
 
@@ -30,22 +36,24 @@ const estilo = it => it.importancia === 1 ? 'ouro' : it.faixa === 'serp' ? 'verm
 /* zigue-zague do caminho */
 const ZIG = [0, 44, 72, 44, 0, -44, -72, -44];
 /* ano real (os dias criativos não têm ano) */
-const anoDe = it => (it.pos < -4026.5 ? null : Math.round(-it.pos));
+const temAno = it => it.pos >= -4026.5 && it.especial !== 'futuro';
+const anoDe = it => (temAno(it) ? Math.round(it.pos) : null);
+const fmtAno = a => (a <= 0 ? `${-a} AEC` : `${a} EC`);
 const fmtAnos = n => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'ano' : 'anos'}`;
 
-let k = 0, anoAnterior = null, pAnterior = null;
+let k = 0, anoAnterior = null, anterior = null;
 const secoes = grupos.map((g, gi) => ({
   ...g,
   nos: g.itens.map((it, i) => {
     const ano = anoDe(it);
-    const lacuna = pAnterior != null && ano != null && pAnterior >= -4026.5 ? Math.round(it.pos - pAnterior) : 0;
+    const lacuna = anterior && ano != null && temAno(anterior) ? Math.round(it.pos - anterior.pos) : 0;
     const mostraAno = ano != null && ano !== anoAnterior;
     if (ano != null) anoAnterior = ano;
-    pAnterior = it.pos;
+    anterior = it;
     const x = ZIG[k++ % ZIG.length];
     return {
       slug: it.slug, t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), estilo: estilo(it), imp: it.importancia, x,
-      ano: mostraAno ? `${ano} AEC` : null, lacuna: lacuna >= 40 ? fmtAnos(lacuna) : null,
+      ano: mostraAno ? fmtAno(ano) : null, lacuna: lacuna >= 40 ? fmtAnos(lacuna) : null,
       tit: it.titulo, html: fixBase(it.html || ''), refs: it.refs || '',
       pais: it.pai ? it.pai.slug + '|' + (it.mae?.slug || '') : null,
       paisTxt: it.pai ? `Filhos de ${it.pai.titulo}${it.mae ? ' e ' + it.mae.titulo : ''}` : null,
@@ -73,9 +81,9 @@ for (const l of m.ligacoes) {
 const curtos = {};
 for (const lista of Object.values(rel)) for (const o of lista) {
   const it = m.porSlug.get(o); if (!it || curtos[o]) continue;
-  curtos[o] = { t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), e: estilo(it), p: it.pos ?? null, trilha: naTrilha.has(o) };
+  curtos[o] = { t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), e: estilo(it), p: it.pos ?? null, a: it.pos != null && temAno(it), trilha: naTrilha.has(o) };
 }
-for (const k of naTrilha) { const it = m.porSlug.get(k); dados[k].p = it.pos; }
+for (const k of naTrilha) { const it = m.porSlug.get(k); dados[k].p = it.pos; dados[k].a = temAno(it); }
 const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entries(rel).map(([k, v]) => [k, [...v]])), curtos }).replace(/</g, '\\u003c');
 ---
 <Base titulo="Trilha · Linha do tempo bíblica" ativo="trilha" classe="pg-trilha">
@@ -118,7 +126,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         </div>
       </section>
     ))}
-    <p class="fim">Protótipo: do 1º dia criativo até o Dilúvio.</p>
+    <p class="fim">Fim da trilha · Novo Mundo</p>
   </main>
 
   <div class="t-veu" id="veu"></div>
@@ -187,7 +195,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
             var x = largura / 2 + (col - (naLinha - 1) / 2) * PASSO_X;
             var y = cy + dir * (dir < 0 ? 150 : 175) + dir * linha * 114;
             var n = C[o], dist = '';
-            if (n.p != null && p0 != null && n.p >= -4026.5 && p0 >= -4026.5) { var a = Math.round(Math.abs(n.p - p0)); dist = a ? a.toLocaleString('pt-BR') + (a === 1 ? ' ano ' : ' anos ') + (n.p < p0 ? 'antes' : 'depois') : 'mesmo ano'; }
+            if (n.a && D[id].a) { var a = Math.round(Math.abs(n.p - p0)); dist = a ? a.toLocaleString('pt-BR') + (a === 1 ? ' ano ' : ' anos ') + (n.p < p0 ? 'antes' : 'depois') : 'mesmo ano'; }
             var y0 = cy + dir * 44;
             fios.push('<path d="M' + cx + ' ' + y0 + 'C' + cx + ' ' + (y0 + dir * 50) + ',' + x + ' ' + (y - dir * 70) + ',' + x + ' ' + (y - dir * 30) + '" pathLength="1"/>');
             html.push('<button class="t-fantasma" data-id="' + o + '" style="left:' + x + 'px;top:' + y + 'px;--dx:' + (cx - x) + 'px;--dy:' + (cy - y) + 'px;--atraso:' + (i * 55) + 'ms">' +
