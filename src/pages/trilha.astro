@@ -65,6 +65,9 @@ const secoes = grupos.map((g, gi) => ({
    Embaixo de cada irmão vêm os descendentes (pessoas de importância 3), na mesma coluna. */
 const ORDEM_IRMAOS = ['sem', 'ca', 'jafe'];
 const MIN_PILHA = 3;
+const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram uma pilha */
+/* linhagens que os dados ainda não ligam por 'pai': item -> irmão a cuja coluna pertence */
+const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', enoque: 'sete' };
 for (const s of secoes) {
   const blocos = [];
   for (const n of s.nos) {
@@ -82,18 +85,27 @@ for (const s of secoes) {
     for (const n of bl.nos) multi.set(n.slug, bl);
   }
   for (const n of s.nos) {
-    const d = dono.get(n.paiSlug);
-    if (d && n.imp === 3 && n.pessoa) { dono.set(n.slug, d); n.coluna = d; }
+    const d = EXTRA_COLUNA[n.slug] && dono.has(EXTRA_COLUNA[n.slug]) ? dono.get(EXTRA_COLUNA[n.slug]) : (n.imp === 3 && n.pessoa ? dono.get(n.paiSlug) : null);
+    if (d) { dono.set(n.slug, d); n.coluna = d; }
     else if (multi.has(n.slug)) { dono.set(n.slug, n.slug); multi.get(n.slug).desc[n.slug] = []; }
   }
   for (const bl of blocos) for (const k of Object.keys(bl.desc)) bl.desc[k] = s.nos.filter(n => n.coluna === k);
   s.blocos = blocos.map(bl => bl).filter(bl => !bl.nos.every(n => n.coluna));
+  /* itens soltos de importância 3, em sequência, viram uma pilha */
+  const saida = []; let corrida = [];
+  const solta = () => { if (corrida.length >= MIN_EVENTOS) saida.push({ pilhaEv: true, nos: corrida.map(b => b.nos[0]), desc: {} }); else saida.push(...corrida); corrida = []; };
+  for (const bl of s.blocos) { const n = bl.nos[0]; if (bl.nos.length === 1 && n.imp === 3 && !n.pessoa) corrida.push(bl); else { solta(); saida.push(bl); } }
+  solta();
+  s.blocos = saida;
+  /* item sozinho logo antes de uma fileira fica no centro */
+  s.blocos.forEach((bl, i) => { if (bl.nos.length === 1 && !bl.pilhaEv && s.blocos[i + 1]?.nos.length > 1) bl.centro = true; });
   for (const bl of s.blocos) bl.rot = bl.irmaos ? bl.txt : bl.mesmoAno ? `Em ${fmtAno(bl.anoNum)}` : '';
   /* ilustração só ao lado de um item sozinho, perto do meio da seção */
   const meio = Math.floor(s.blocos.length / 2);
-  const sozinhos = s.blocos.map((b, i) => (b.nos.length === 1 ? i : -1)).filter(i => i > 0);
+  const sozinhos = s.blocos.map((b, i) => (b.nos.length === 1 && !b.pilhaEv && !b.centro ? i : -1)).filter(i => i > 0);
   s.ilu = sozinhos.length ? sozinhos.reduce((a, b) => (Math.abs(b - meio) < Math.abs(a - meio) ? b : a)) : -1;
 }
+if (false) for (const s of secoes) console.log('SEC', s.nome, s.blocos.map(b => b.nos.length > 1 ? '[' + b.nos.map(n => n.slug + (b.desc[n.slug]?.length ? '+' + b.desc[n.slug].length : '')).join(',') + ']' : b.nos[0].slug + ':' + b.nos[0].imp + (b.nos[0].pessoa ? 'p' : '')).join(' '));
 const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
 /* relacionados (nos dois sentidos) e dados curtos de cada um, inclusive dos que estão fora da trilha */
 const naTrilha = new Set(Object.keys(dados));
@@ -123,7 +135,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           {s.blocos.map((bl, i) => {
             const n = bl.nos[0];
             const passo = (n, ano) => (
-              <div class="passo" style={`--x:${bl.nos.length > 1 ? 0 : n.x}px`}>
+              <div class="passo" style={`--x:${bl.nos.length > 1 || bl.centro ? 0 : n.x}px`}>
                 {ano && n.ano && <span class="ano">{n.ano}</span>}
                 {si === 0 && i === 0 && <span class="balao">COMEÇAR</span>}
                 <button class={`no ${n.estilo} i${n.imp}`} data-id={n.slug} aria-label={n.t}>
@@ -132,10 +144,19 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
                 <span class="rotulo">{n.t}{n.d && <em>{n.d}</em>}</span>
               </div>
             );
+            const pilha = (ds, nome, extra) => (
+              <div class={`pilha ${extra || ''}`} style={`--cc:var(--${ds[0].estilo});--cc2:var(--${ds[0].estilo}2)`}>
+                <button class="pilha-btn" aria-expanded="false">
+                  <span class="cartas"><i></i><i></i><span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${ds[0].ic}</svg>`}></span><span class="anel"></span></span>
+                  <span class="rotulo">{ds.length} {nome}<em class="dica">{ds[0].anoNum != null ? `${fmtAno(ds[0].anoNum)} … ${fmtAno(ds[ds.length - 1].anoNum ?? ds[0].anoNum)}` : `${ds[0].t} … ${ds[ds.length - 1].t}`}</em></span>
+                </button>
+                <div class="pilha-corpo"><div class="pilha-int">{ds.map(d => passo(d, false))}</div></div>
+              </div>
+            );
             return (
               <>
                 {n.lacuna && <div class="lacuna"><span>{n.lacuna}</span></div>}
-                {bl.nos.length > 1 ? (
+                {bl.pilhaEv ? <div class="evpilha">{pilha(bl.nos, 'itens', 'solta')}</div> : bl.nos.length > 1 ? (
                   <div class="irmaos">
                     {n.ano && <span class="ano">{n.ano}</span>}
                     <span class="irmaos-rot">{bl.rot}<b>{bl.nos.length}</b></span>
@@ -145,13 +166,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
                         <div class="coluna">
                           {passo(m, false)}
                           {ds.length >= MIN_PILHA ? (
-                            <div class="pilha">
-                              <button class="pilha-btn" aria-expanded="false">
-                                <span class="cartas"><i></i><i></i><span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${ds[0].ic}</svg>`}></span></span>
-                                <span class="rotulo">{ds.length} descendentes<em>{ds[0].t} … {ds[ds.length - 1].t}</em></span>
-                              </button>
-                              <div class="pilha-corpo"><div class="pilha-int">{ds.map(d => passo(d, false))}</div></div>
-                            </div>
+                            pilha(ds, 'descendentes')
                           ) : ds.length > 0 && <div class="desc">{ds.map(d => passo(d, false))}</div>}
                         </div>
                       );
@@ -300,8 +315,23 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         p.querySelector('.pilha-btn').setAttribute('aria-expanded', String(abrir));
         if (abrir) p.querySelectorAll('.passo').forEach(function (q, i) { setTimeout(function () { q.classList.add('visto'); }, 80 + i * 45); });
       }
+      /* pilhas: segurar o dedo abre; segurar de novo fecha */
       document.querySelectorAll('.pilha-btn').forEach(function (b) {
-        b.addEventListener('click', function (e) { e.stopPropagation(); abrirPilha(b.closest('.pilha')); });
+        var t = null, seguro = false, p = b.closest('.pilha');
+        function cancelar() { clearTimeout(t); b.classList.remove('segurando'); }
+        b.addEventListener('pointerdown', function (e) {
+          if (e.button) return;
+          seguro = false; b.classList.add('segurando');
+          t = setTimeout(function () { seguro = true; b.classList.remove('segurando'); if (navigator.vibrate) navigator.vibrate(18); abrirPilha(p); }, 420);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, cancelar); });
+        b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (seguro) { seguro = false; return; }
+          p.classList.remove('dica'); void p.offsetWidth; p.classList.add('dica'); /* toque curto: só balança, lembrando de segurar */
+        });
+        b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirPilha(p); } });
       });
       document.querySelectorAll('.trilha .no').forEach(function (b) {
         b.addEventListener('click', function (e) {

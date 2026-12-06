@@ -133,32 +133,47 @@
 /* descendentes embaixo de cada irmão */
 .desc,.pilha-int{display:flex;flex-direction:column;align-items:center}
 .coluna .desc .passo,.pilha-int .passo{margin-top:6px}
-.coluna .desc .passo::after,.pilha-int .passo::after,.pilha-btn::before{content:"";position:absolute;left:50%;top:-8px;height:14px;border-left:3px dotted var(--borda2);opacity:.8}
+.coluna .desc .passo::after,.pilha-int .passo::after,.pilha-btn::before{content:"";position:absolute;left:calc(50% - 1.5px);top:-8px;height:14px;border-left:3px dotted var(--borda2);opacity:.8}
 .coluna>.passo+.pilha .pilha-btn::before,.coluna>.passo+.desc .passo:first-child::after{top:-6px}
 .coluna .no{width:62px;height:58px}
 .coluna .no .face{width:46px;height:46px}
 .coluna .passo .no{margin-left:auto;margin-right:auto}
-.pilha{position:relative;width:108px;margin-top:8px}
-.pilha-btn{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;background:none;border:0;padding:8px 0 0;cursor:pointer;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
+.pilha{position:relative;width:108px;margin-top:6px}
+.pilha.solta{margin:0 auto}
+.evpilha{display:flex;justify-content:center;margin:4px 0}
+.evpilha .pilha-int{align-items:center}
+.pilha-btn{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;background:none;border:0;padding:10px 0 0;cursor:pointer;color:inherit;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font:inherit;-webkit-tap-highlight-color:transparent}
 .pilha-btn::before{top:-6px}
 .cartas{position:relative;width:62px;height:58px;display:block}
 .cartas i{position:absolute;left:0;right:0;height:100%;border-radius:50%;background:var(--card);border:3px solid var(--borda2);transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .25s}
 .cartas i:nth-child(1){transform:translateY(12px) scale(.82);opacity:.55}
 .cartas i:nth-child(2){transform:translateY(6px) scale(.91);opacity:.8}
-.cartas .face{position:absolute;left:50%;top:2px;margin-left:-23px;width:46px;height:46px;border-radius:50%;overflow:hidden;background:var(--card);border:3px solid var(--verde);box-shadow:0 5px 0 var(--verde2);display:block}
-.cartas .face svg{width:100%;height:100%;transform:scale(1.18)}
-.pilha-btn .rotulo{margin-top:20px}
-.pilha-btn:active .cartas .face{transform:translateY(3px);box-shadow:0 2px 0 var(--verde2)}
+.cartas .face{position:absolute;left:50%;top:2px;margin-left:-31px;top:0;width:62px;height:58px;box-sizing:border-box;border-radius:50%;overflow:hidden;background:var(--card);border:4px solid var(--cc,var(--verde));box-shadow:0 5px 0 var(--cc2,var(--verde2));display:block;transition:transform .2s}
+.cartas .face svg{width:100%;height:100%;transform:scale(1.1)}
+.pilha-btn .rotulo{margin-top:24px}
+.pilha-btn.segurando .cartas .face{transform:translateY(3px) scale(.94);box-shadow:0 2px 0 var(--cc2,var(--verde2))}
 .pilha.aberta .cartas i{transform:none;opacity:0}
 .pilha.aberta .pilha-btn .cartas{opacity:.0;height:0;width:0}
 .pilha.aberta .pilha-btn{padding-top:0}
 .pilha.aberta .pilha-btn .rotulo{margin-top:2px;font-size:11px}
-.pilha.aberta .pilha-btn .rotulo em{display:none}
+.pilha .rotulo em.dica{font-size:10px}
+.pilha.aberta .pilha-btn .rotulo em.dica{display:none}
 .pilha-corpo{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.3,.7,.2,1)}
 .pilha.aberta .pilha-corpo{grid-template-rows:1fr}
 .pilha-int{min-height:0;overflow:hidden}
 .pilha.aberta .pilha-int{overflow:visible}
 .trilha.realce .pilha,.trilha.recolhendo .pilha{opacity:.18}
 @media (prefers-reduced-motion:reduce){.pilha-corpo,.cartas i{transition:none}}
-.pilha.aberta .pilha-btn .rotulo::after{content:" ▴";color:var(--muted)}
 .pilha:not(.aberta) .pilha-btn .rotulo b{display:none}
+
+.pilha-btn .rotulo::after{content:"segure para abrir";display:block;margin-top:4px;font-size:9.5px;font-weight:800;letter-spacing:.03em;color:var(--accent);opacity:.9}
+.pilha.aberta .pilha-btn .rotulo::after{content:"▴ segure para fechar"}
+.anel{position:absolute;left:50%;top:-4px;width:70px;height:66px;margin-left:-35px;border-radius:50%;border:3px solid var(--cc,var(--verde));opacity:0;transform:scale(.7);pointer-events:none}
+.pilha-btn.segurando .anel{animation:anel .42s ease-out forwards}
+.pilha-btn.segurando .cartas i:nth-child(1){transform:translateY(20px) scale(.8)}
+.pilha-btn.segurando .cartas i:nth-child(2){transform:translateY(11px) scale(.9)}
+@keyframes anel{to{opacity:.9;transform:scale(1.25)}}
+.pilha.dica .cartas{animation:balanca .45s}
+@keyframes balanca{25%{transform:translateX(-4px)}60%{transform:translateX(4px)}100%{transform:none}}
+.pilha.aberta .anel{display:none}
+.pilha.aberta .pilha-btn .cartas{display:none}
