@@ -139,11 +139,11 @@ function montarMapa(nos) {
   if (y.ninrode != null && y.assiria != null && y['ninrode-constroi-ninive'] != null) {
     const meio = Math.round((y.eber + ITEM + y.pelegue) / 2);
     const yA = y.assiria + 18.5, yV = y['ninrode-constroi-ninive'] + 18.5, yS = y.ninrode + 58;
-    pa.push(`M4.3 ${yS}L4.3 ${meio}L3 ${meio}`);
-    L(3, yA, 3, yV, pa); L(3, yA, 2.9, yA, pa); L(3, yV, 2.9, yV, pa);
+    pa.push(`M4.25 ${yS}L4.25 ${meio}L3 ${meio}`);
+    L(3, yA, 3, yV, pa); L(3, yA, 2.5, yA, pa); L(3, yV, 2.5, yV, pa);
   }
   /* Babel -> Babilônia */
-  if (y.babel != null && y.babilonia != null) L(4.9, y.babel + 18.5, 5.1, y.babilonia + 18.5, pb);
+  if (y.babel != null && y.babilonia != null) L(4.5, y.babel + 18.5, 5.5, y.babilonia + 18.5, pb);
   /* Terá -> Abraão (continua na parte seguinte) */
   /* marcas de ano na lateral */
   const marcas = []; for (let a = 2350; a >= 2000; a -= 50) marcas.push({ ano: a, y: Math.round(Y0 + (ANO0 - a) * K) });
@@ -311,19 +311,19 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
                     ))}
                   </div>
                 ) : bl.mapa ? (
-                  <div class="mapa" style={`--h:${bl.h}px;--n:${bl.N}`}>
-                    {bl.marcas.map(t => <span class="reg" style={`top:${t.y}px`}>{t.ano}</span>)}
-                    <div class="mapa-int" style={`height:${bl.h}px`}>
+                  <div class="mapa" style={`--h:${bl.h};--n:${bl.N}`}>
+                    {bl.marcas.map(t => <span class="reg" style={`top:calc(${t.y} * var(--e) * 1px)`}>{t.ano}</span>)}
+                    <div class="mapa-int">
                       <svg class="mapa-svg" viewBox={`0 0 ${bl.N} ${bl.h}`} preserveAspectRatio="none" aria-hidden="true"><path d={bl.d}></path><path class="alt1" d={bl.da}></path><path class="alt2" d={bl.db}></path></svg>
                       {bl.itens.map(it => (
-                        <div class={`passo mp${it.pai ? ' pai' : ''}${it.saida ? ' saida' : ''}`} style={`--cx:${it.x};top:${it.y}px;--x:0px`}>
+                        <div class={`passo mp${it.pai ? ' pai' : ''}${it.saida ? ' saida' : ''}`} style={`--cx:${it.x};top:calc(${it.y} * var(--e) * 1px);--x:0px`}>
                           <button class={`no ${it.n.estilo} i${it.n.imp}`} data-id={it.n.slug} aria-label={it.n.t}>
                             <span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${it.n.ic}</svg>`}></span>
                           </button>
                           <span class="rotulo">{it.t}</span>
                         </div>
                       ))}
-                      <div class="nota-mapa" style={`top:${bl.notaY}px;left:calc(${bl.notaX} / ${bl.N} * 100%)`}>{bl.nota}</div>
+                      <div class="nota-mapa" style={`top:calc(${bl.notaY} * var(--e) * 1px);left:calc(${bl.notaX} / ${bl.N} * 100%)`}>{bl.nota}</div>
                     </div>
                   </div>
                 ) : bl.pilhaEv ? <div class="evpilha">{pilha(bl.nos, 'itens', 'solta')}</div> : bl.nos.length > 1 ? (

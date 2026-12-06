@@ -195,7 +195,7 @@
 
 /* mapa dos filhos de Noé: raias lado a lado, altura = cronologia */
 .mapa{position:relative;margin:8px 0 6px;padding-left:34px;padding-right:8px;z-index:1}
-.mapa-int{position:relative}
+.mapa-int{position:relative;height:calc(var(--h) * var(--e) * 1px)}
 .mapa-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .mapa-svg path{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.45}
 .mapa .reg{position:absolute;left:20px;font-size:9px;color:var(--muted);opacity:.7;font-variant-numeric:tabular-nums;padding-left:10px;transform:translateY(-50%)}
@@ -243,13 +243,27 @@
 .mapa-svg path.alt1{stroke:#f2a33a;stroke-width:1.6;opacity:.9}
 .mapa-svg path.alt2{stroke:#3fb8f0;stroke-width:1.6;opacity:.9}
 
-/* desktop: cenas e mapa centralizados, sem esticar demais */
-.cena,.mapa{max-width:620px;margin-left:auto;margin-right:auto}
-@media (min-width:900px){
-  .cena .rotulo,.mapa .rotulo,.cena .pilha-btn .rotulo{font-size:11px}
-  .cena .no,.mapa .no{width:46px;height:42px}
-  .cena .no .face,.mapa .no .face{width:33px;height:33px}
-  .cena .cartas{width:46px;height:42px}.cena .cartas .face{width:46px;height:42px;margin-left:-23px}
-  .cena .anel{width:52px;height:48px;margin-left:-26px}
-  .cena{gap:30px}
+/* escala por tamanho de tela: --e multiplica círculos, textos e alturas do mapa */
+.pg-trilha{--e:1}
+@media (min-width:640px){.pg-trilha{--e:1.25}}
+@media (min-width:1000px){.pg-trilha{--e:1.5}}
+.cena .no,.mapa .no{width:calc(40px * var(--e));height:calc(37px * var(--e))}
+.cena .no .face,.mapa .no .face{width:calc(29px * var(--e));height:calc(29px * var(--e))}
+.cena .cartas{width:calc(40px * var(--e));height:calc(37px * var(--e))}
+.cena .cartas .face{width:calc(40px * var(--e));height:calc(37px * var(--e));margin-left:calc(-20px * var(--e))}
+.cena .anel{width:calc(46px * var(--e));height:calc(43px * var(--e));margin-left:calc(-23px * var(--e))}
+.cena .rotulo,.mapa .rotulo,.cena .pilha-btn .rotulo{font-size:calc(9.5px * var(--e))}
+.cena .pilha-btn .rotulo{margin-top:calc(17px * var(--e))}
+.cena .pilha.aberta .pilha-btn .rotulo{margin-top:2px}
+.cena .cont{transform:scale(var(--e));transform-origin:center}
+.nota-mapa,.mapa .reg{font-size:calc(9.5px * var(--e))}
+.cena{gap:calc(24px * var(--e))}
+.cena .grade{margin-top:calc(34px * var(--e))}
+.cena,.mapa{margin-left:auto;margin-right:auto}
+@media (min-width:640px){.trilha{max-width:760px}}
+@media (min-width:1000px){.trilha{max-width:1040px}.cena,.mapa{max-width:960px}}
+/* desktop: o painel de detalhes vira uma gaveta lateral */
+@media (min-width:1000px){
+  .t-folha{left:auto;right:0;top:0;bottom:0;max-width:none;width:400px;max-height:none;margin:0;border-radius:22px 0 0 22px;transform:translateX(105%);padding:28px 24px;box-shadow:-8px 0 30px var(--sombra)}
+  .t-folha.on{transform:none}
 }
