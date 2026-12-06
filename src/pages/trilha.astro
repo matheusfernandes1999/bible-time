@@ -71,14 +71,12 @@ const MIN_PILHA = 3;
 const FILEIRAS = [
   { slugs: ['dia-1', 'dia-2', 'dia-3', 'dia-4', 'dia-5'], rot: 'Dias criativos' },
   { slugs: ['adao', 'eva'], rot: 'Criados no 6º dia' },
-  { slugs: ['anjos-desobedientes', 'morte-de-adao'], centro: 'morte-de-adao' },
-  { slugs: ['nefilins', 'noe'], centro: 'noe' },
 ];
 /* Adão e Eva aparecem de novo, como pais de Abel, Sete e Caim (toque leva ao original) */
 const REPETE = { antes: 'abel', slugs: ['eva', 'adao'], rot: 'Pais de' };
 const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram uma pilha */
 /* itens que moram na coluna de um irmão sem serem filhos dele nos dados */
-const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', enoque: 'sete', 'enoque-e-levado': 'abel' };
+const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim' };
 const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
 for (const s of secoes) {
   const blocos = [], usados = new Set();
