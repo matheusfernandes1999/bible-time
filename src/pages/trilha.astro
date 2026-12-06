@@ -65,6 +65,9 @@ const secoes = grupos.map((g, gi) => ({
    Embaixo de cada irmão vêm os descendentes (pessoas de importância 3), na mesma coluna. */
 const ORDEM_IRMAOS = ['sem', 'ca', 'jafe'];
 const MIN_PILHA = 3;
+/* itens que aconteceram ao mesmo tempo e ficam lado a lado (mesmo sem a mesma data) */
+const PARALELOS = [{ rot: 'Na época de Noé', slugs: ['noe', 'anjos-desobedientes', 'nefilins'] }];
+const paralelo = slug => PARALELOS.findIndex(g => g.slugs.includes(slug));
 const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram uma pilha */
 /* linhagens que os dados ainda não ligam por 'pai': item -> irmão a cuja coluna pertence */
 const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', enoque: 'sete' };
@@ -72,9 +75,12 @@ for (const s of secoes) {
   const blocos = [];
   for (const n of s.nos) {
     const bl = blocos[blocos.length - 1];
-    const irmao = n.pais && bl && bl.irmaos && n.pais === bl.pais;
-    const mesmoAno = !n.pais && bl && bl.mesmoAno && n.anoNum === bl.anoNum;
+    const pg = paralelo(n.slug);
+    if (pg >= 0 && bl && bl.paralelo === pg) { bl.nos.push(n); continue; }
+    const irmao = pg < 0 && n.pais && bl && bl.irmaos && n.pais === bl.pais;
+    const mesmoAno = pg < 0 && !n.pais && bl && bl.mesmoAno && n.anoNum === bl.anoNum;
     if (irmao || mesmoAno) bl.nos.push(n);
+    else if (pg >= 0) blocos.push({ paralelo: pg, rotFixo: PARALELOS[pg].rot, anoNum: n.anoNum, nos: [n], desc: {} });
     else blocos.push({ pais: n.pais, txt: n.paisTxt, anoNum: n.anoNum, irmaos: !!n.pais, mesmoAno: !n.pais && n.anoNum != null, nos: [n], desc: {} });
   }
   /* descendentes saem do fluxo principal e vão para a coluna do irmão */
@@ -99,11 +105,7 @@ for (const s of secoes) {
   s.blocos = saida;
   /* item sozinho logo antes de uma fileira fica no centro */
   s.blocos.forEach((bl, i) => { if (bl.nos.length === 1 && !bl.pilhaEv && s.blocos[i + 1]?.nos.length > 1) bl.centro = true; });
-  for (const bl of s.blocos) bl.rot = bl.irmaos ? bl.txt : bl.mesmoAno ? `Em ${fmtAno(bl.anoNum)}` : '';
-  /* ilustração só ao lado de um item sozinho, perto do meio da seção */
-  const meio = Math.floor(s.blocos.length / 2);
-  const sozinhos = s.blocos.map((b, i) => (b.nos.length === 1 && !b.pilhaEv && !b.centro ? i : -1)).filter(i => i > 0);
-  s.ilu = sozinhos.length ? sozinhos.reduce((a, b) => (Math.abs(b - meio) < Math.abs(a - meio) ? b : a)) : -1;
+  for (const bl of s.blocos) bl.rot = bl.rotFixo ? bl.rotFixo : bl.irmaos ? bl.txt : bl.mesmoAno ? `Em ${fmtAno(bl.anoNum)}` : '';
 }
 if (false) for (const s of secoes) console.log('SEC', s.nome, s.blocos.map(b => b.nos.length > 1 ? '[' + b.nos.map(n => n.slug + (b.desc[n.slug]?.length ? '+' + b.desc[n.slug].length : '')).join(',') + ']' : b.nos[0].slug + ':' + b.nos[0].imp + (b.nos[0].pessoa ? 'p' : '')).join(' '));
 const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
@@ -173,9 +175,6 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
                     })}</div>
                   </div>
                 ) : passo(n, true)}
-                {i === s.ilu && (
-                  <div class="ilustra" style={`--lado:${((s.blocos[i - 1]?.nos[0].x || 0) + (bl.nos.length > 1 ? 0 : n.x)) > 0 ? -1 : 1}`} set:html={`<span class="med"><svg viewBox="0 0 100 100" aria-hidden="true">${ic(s.emblema)}</svg></span>`}></div>
-                )}
               </>
             );
           })}
@@ -286,6 +285,64 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           };
         });
       }
+      /* ligações gráficas entre os grupos (pontilhadas, desenhadas por cima do layout já pronto) */
+      var NS = 'http://www.w3.org/2000/svg';
+      function pos(el, raiz) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== raiz) { var op = e.offsetParent; x += e.offsetLeft; y += e.offsetTop; if (op && op !== raiz) { x -= op.scrollLeft; y -= op.scrollTop; } e = op; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function visivel(el) { return !el.closest('.pilha:not(.aberta) .pilha-corpo'); }
+      function pontas(bl, raiz) {
+        var ini = [], fim = [], interno = [], origem = null;
+        if (bl.classList.contains('passo')) {
+          var no = bl.querySelector('.no'), r = bl.querySelector('.rotulo'), a = pos(no, raiz), b = pos(r, raiz);
+          fim.push({ x: a.x + a.w / 2, y: a.y - 4 }); ini.push({ x: a.x + a.w / 2, y: b.y + b.h + 4 });
+        } else if (bl.classList.contains('evpilha')) {
+          var p = bl.querySelector('.pilha'), q = pos(p, raiz), rs = [].filter.call(p.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz);
+          fim.push({ x: q.x + q.w / 2, y: q.y + 2 }); ini.push({ x: q.x + q.w / 2, y: u.y + u.h + 4 });
+        } else {
+          [].forEach.call(bl.querySelectorAll('.coluna'), function (c) {
+            var n1 = c.querySelector('.no, .pilha-btn'), rs = [].filter.call(c.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz), cc = pos(c, raiz);
+            var f = pos(n1, raiz);
+            interno.push({ x: cc.x + cc.w / 2, y: f.y - 4 }); ini.push({ x: cc.x + cc.w / 2, y: u.y + u.h + 4 });
+          });
+          var pl = bl.querySelector('.irmaos-rot');
+          if (pl) { var pp = pos(pl, raiz); fim.push({ x: pp.x + pp.w / 2, y: pp.y - 3 }); origem = { x: pp.x + pp.w / 2, y: pp.y + pp.h + 3 }; }
+          else fim = interno.slice();
+        }
+        return { ini: ini, fim: fim, interno: interno, origem: origem };
+      }
+      function ligar(cam) {
+        var svg = cam.querySelector(':scope > .liga');
+        if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'liga'); svg.setAttribute('aria-hidden', 'true'); cam.insertBefore(svg, cam.firstChild); }
+        if (!cam.offsetHeight) return;
+        var blocos = [].filter.call(cam.children, function (c) { return c.classList.contains('passo') || c.classList.contains('irmaos') || c.classList.contains('evpilha'); });
+        var d = '';
+        function curva(a, b) {
+          var k = Math.max(14, Math.abs(b.y - a.y) / 2);
+          if (b.y - a.y < 6) return '';
+          return 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'C' + a.x.toFixed(1) + ' ' + (a.y + k).toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + (b.y - k).toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1);
+        }
+        blocos.forEach(function (bl) { var q = pontas(bl, cam); if (q.origem) q.interno.forEach(function (t) { d += curva(q.origem, t); }); });
+        for (var i = 0; i < blocos.length - 1; i++) {
+          var A = pontas(blocos[i], cam).ini, B = pontas(blocos[i + 1], cam).fim, pares = [];
+          if (A.length === B.length) A.forEach(function (a, k) { pares.push([a, B[k]]); });
+          else if (A.length === 1) B.forEach(function (b) { pares.push([A[0], b]); });
+          else if (B.length === 1) A.forEach(function (a) { pares.push([a, B[0]]); });
+          else A.forEach(function (a) { var b = B.reduce(function (m, c) { return Math.abs(c.x - a.x) < Math.abs(m.x - a.x) ? c : m; }); pares.push([a, b]); });
+          pares.forEach(function (p) { d += curva(p[0], p[1]); });
+        }
+        svg.setAttribute('width', cam.offsetWidth); svg.setAttribute('height', cam.offsetHeight);
+        svg.innerHTML = '<path d="' + d + '"/>';
+      }
+      var agenda = 0;
+      function religar() { cancelAnimationFrame(agenda); agenda = requestAnimationFrame(function () { document.querySelectorAll('.caminho').forEach(ligar); }); }
+      if (window.ResizeObserver) { var ro = new ResizeObserver(religar); document.querySelectorAll('.caminho').forEach(function (c) { ro.observe(c); }); }
+      addEventListener('resize', religar); addEventListener('load', religar);
+      document.querySelectorAll('.fileira').forEach(function (f) { f.addEventListener('scroll', religar, { passive: true }); });
+      setTimeout(religar, 60); setTimeout(religar, 600);
+
       /* partes recolhíveis (lembra no aparelho) */
       var secoes = [].slice.call(trilha.querySelectorAll('.secao')), fechadas = [];
       try { fechadas = JSON.parse(localStorage.getItem('trilhaFechadas') || '[]'); } catch (e) {}

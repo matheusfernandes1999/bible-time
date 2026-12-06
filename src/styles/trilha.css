@@ -177,3 +177,10 @@
 @keyframes balanca{25%{transform:translateX(-4px)}60%{transform:translateX(4px)}100%{transform:none}}
 .pilha.aberta .anel{display:none}
 .pilha.aberta .pilha-btn .cartas{display:none}
+
+/* ligações entre grupos */
+.liga{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
+.liga path{fill:none;stroke:var(--borda2);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:.1 9;opacity:.9}
+.trilha.realce .liga,.trilha.recolhendo .liga{opacity:.15}
+.caminho>.passo,.caminho>.irmaos,.caminho>.evpilha{z-index:1}
+.ilustra{display:none}
