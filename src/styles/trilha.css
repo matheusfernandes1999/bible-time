@@ -209,3 +209,32 @@
 .mapa .rotulo em{display:none}
 .nota-mapa{position:absolute;width:40%;font-size:9.5px;font-style:italic;line-height:1.25;color:var(--muted);padding:0 4px;transform:translateX(-12%)}
 .trilha.realce .mapa-svg,.trilha.recolhendo .mapa-svg{opacity:.15}
+
+/* cenas (partes 1 a 3): linhas numa grade de 7 colunas */
+.caminho>.cena{z-index:1}
+.cena{overflow-x:clip;position:relative;display:flex;flex-direction:column;gap:24px;padding:6px 4px 14px;margin:4px 0}
+.cena-fila{display:grid;grid-template-columns:repeat(var(--n2),1fr);align-items:start}
+.cena-slot{grid-column:var(--c) / span 2;min-width:0;display:flex;flex-direction:column;align-items:center}
+.cena .passo{padding:0;margin:0;width:100%}
+.cena .passo>.no,.cena .passo>.rotulo,.cena .passo>.balao{margin-left:0}
+.cena .no{width:40px;height:37px;box-shadow:0 4px 0 var(--c2)}
+.cena .no .face{width:29px;height:29px;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+.cena .no::after{display:none}
+.cena .rotulo{margin-top:7px;width:150%;max-width:none;font-size:9.5px;line-height:1.15;letter-spacing:-.2px}
+.cena .rotulo em{display:none}
+.cena .balao{top:-26px;font-size:9px;padding:3px 7px}
+.cena .pilha{width:100%;margin-top:0}
+.cena .pilha-btn{padding:0}
+.cena .cartas{width:40px;height:37px}
+.cena .cartas .face{width:40px;height:37px;margin-left:-20px;border-width:3px;box-shadow:0 4px 0 var(--cc2,var(--verde2))}
+.cena .anel{width:46px;height:43px;margin-left:-23px;top:-3px}
+.cena .pilha-btn .rotulo{margin-top:17px;width:150%;max-width:none;font-size:9.5px}
+.cena .pilha-btn .rotulo::after{content:"segure";font-size:8.5px;margin-top:2px}
+.cena .pilha.aberta .pilha-btn .rotulo::after{content:"▴ segure"}
+.cena .pilha.aberta .pilha-btn .rotulo{margin-top:2px;font-size:9.5px}
+.cena .cont{position:absolute;right:-7px;bottom:-5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--cc,var(--verde));color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center;z-index:3}
+.cena .pilha.aberta .cont{display:none}
+.cena .pilha-int .passo{margin-top:8px}
+.cena .grade{display:grid;grid-template-columns:1fr 1fr;width:200%;margin-top:34px;row-gap:12px}
+.cena .grade .passo{margin-top:0}
+.cena .grade .passo::after{display:none}

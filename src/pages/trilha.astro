@@ -145,13 +145,61 @@ function montarMapa(nos) {
   /* Babel -> Babilônia */
   if (y.babel != null && y.babilonia != null) L(4.92, y.babel + 20, 5.08, y.babilonia + 20);
   /* Terá -> Abraão (continua na parte seguinte) */
-  if (y.tera != null) L(3.5, y.tera + ITEM, 3.5, H);
   /* marcas de ano na lateral */
   const marcas = []; for (let a = 2350; a >= 2000; a -= 50) marcas.push({ ano: a, y: Math.round(Y0 + (ANO0 - a) * K) });
   return { mapa: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos: itens.map(i => i.n), itens, h: H, N, d: ps.join(''), marcas, nota: MAPA.nota.texto, notaX: MAPA.nota.raia, notaY, desc: {} };
 }
+
+/* Cenas (partes 1 a 3): linhas com posição fixa numa grade de 7 colunas, seguindo o desenho do Matheus.
+   [slug, coluna]  ·  '~slug' = repetição (toque leva ao original)  ·  { pilha } = pilha que abre segurando */
+const CENAS = [
+  { N: 7, ent: ['no-principio'], saida: '~dia-7',
+    linhas: [
+      [['no-principio', 3]],
+      [['dia-1', 0], ['dia-2', 1], ['dia-3', 2], ['dia-4', 3], ['dia-5', 4], ['dia-6', 5], ['dia-7', 6]],
+      [['~dia-6', 3]],
+      [['adao', 2.5], ['eva', 3.5]],
+      [['~dia-7', 3]],
+    ],
+    ligas: [['v', 'no-principio', 'dia-4'], ['l', 'dia-6', '~dia-6'], ['leque', '~dia-6', ['adao', 'eva']], ['l', 'dia-7', '~dia-7']] },
+  { N: 7, ent: ['promessa-edenica'], saida: 'expulsao-do-paraiso',
+    linhas: [[['pecado-original', 1.5], ['promessa-edenica', 3], ['expulsao-do-paraiso', 4.5]]],
+    ligas: [['h', 'pecado-original', 'promessa-edenica'], ['h', 'promessa-edenica', 'expulsao-do-paraiso']] },
+  { N: 7, ent: ['~adao', '~eva'], saida: 'construcao-da-arca',
+    linhas: [
+      [['~adao', 2.5], ['~eva', 3.5]],
+      [['abel', 1], ['sete', 3], ['caim', 5]],
+      [
+        { pilha: 'sete-desc', lane: 3, nome: 'Descendência de Sete', itens: ['enos', 'quena', 'maalalel', 'jarede', 'enoque', 'matusalem', 'lameque-pai-de-noe'] },
+        { pilha: 'caim-desc', lane: 5, nome: 'Descendência de Caim', itens: ['enoque-filho-de-caim', 'irade', 'meujael', 'metusael', 'lameque-descendente-de-caim'], grade: { apos: 'lameque-descendente-de-caim', itens: ['jabal', 'jubal', 'naama', 'tubal-caim'] } },
+      ],
+      [['enoque-e-levado', 1.5], ['morte-de-adao', 3]],
+      [['anjos-desobedientes', 1]],
+      [['nefilins', 2], ['noe', 3]],
+      [['prazo-de-120-anos', 1.5], ['construcao-da-arca', 3]],
+    ],
+    ligas: [['leque', ['~adao', '~eva'], ['abel', 'sete', 'caim']], ['v', 'sete', 'sete-desc'], ['v', 'caim', 'caim-desc'], ['v', 'sete-desc', 'morte-de-adao'],
+      ['leque', 'lameque-descendente-de-caim', ['jabal', 'jubal', 'naama', 'tubal-caim']],
+      ['v', 'anjos-desobedientes', 'nefilins'], ['h', 'nefilins', 'noe'], ['v', 'morte-de-adao', 'noe'], ['v', 'noe', 'construcao-da-arca'], ['h', 'prazo-de-120-anos', 'construcao-da-arca']] },
+];
 const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
+
+function montarCena(sp) {
+  const get = k => { const r = k.startsWith('~'); const o = todosNos.get(r ? k.slice(1) : k); if (!o) { console.warn('cena: falta', k); return null; } const t = ROT[o.slug] || o.t; return r ? { ...o, t, ref: o.slug, slug: o.slug + '~r', ano: null, lacuna: null } : { ...o, t, ano: null, lacuna: null }; };
+  const ROT = { adao: 'Adão', eva: 'Eva' };
+  let total = 0;
+  const linhas = sp.linhas.map(f => f.map(sl => {
+    if (Array.isArray(sl)) { const n = get(sl[0]); if (!n) return null; if (sl[0] === sp.saida) n.saida = true; total++; return { c: Math.round(sl[1] * 2) + 1, n }; }
+    const ds = sl.itens.map(get).filter(Boolean); total += ds.length;
+    const gr = sl.grade ? { apos: sl.grade.apos, nos: sl.grade.itens.map(get).filter(Boolean) } : null; if (gr) total += gr.nos.length;
+    return { c: Math.round(sl.lane * 2) + 1, pilha: ds, nome: sl.nome, id: sl.pilha, grade: gr };
+  }).filter(Boolean));
+  linhas.forEach(f => f.forEach(x => { if (x.n && x.n.slug === sp.saida) x.n.saida = true; }));
+  return { cena: true, N: sp.N, ent: sp.ent, linhas, ligas: sp.ligas, total, rotFixo: '', nos: [], desc: {} };
+}
+secoes.forEach((s, si_) => { if (CENAS[si_]) { const c = montarCena(CENAS[si_]); s.blocos = [c]; s.total = c.total; } });
 for (const s of secoes) {
+  if (s.blocos) continue;
   const blocos = [], usados = new Set();
   for (const n of s.nos) {
     if (usados.has(n.slug)) continue;
@@ -225,36 +273,44 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
     {secoes.map((s, si) => (
       <section class={`secao ${s.cor}`}>
         <header class="faixa-secao" role="button" tabindex="0" aria-expanded="true">
-          <div><small>{s.parte} · {s.nos.length} itens</small><strong>{s.nome}</strong></div>
+          <div><small>{s.parte} · {s.total ?? s.nos.length} itens</small><strong>{s.nome}</strong></div>
           <span class="seta" aria-hidden="true"></span>
           <span class="emb" set:html={`<svg viewBox="0 0 100 100" style="border-radius:50%">${ic(s.emblema)}</svg>`}></span>
         </header>
         <div class="recolhe"><div class="miolo"><div class="caminho">
           {s.blocos.map((bl, i) => {
-            const n = bl.nos[0];
+            const n = bl.nos[0] || {};
             const passo = (n, ano) => (
-              <div class="passo" style={`--x:${bl.nos.length > 1 || bl.centro ? 0 : n.x}px`}>
+              <div class={`passo${n.saida ? ' saida' : ''}`} data-k={n.slug} style={`--x:${bl.nos.length > 1 || bl.centro ? 0 : n.x}px`}>
                 {ano && n.ano && <span class="ano">{n.ano}</span>}
-                {si === 0 && i === 0 && <span class="balao">COMEÇAR</span>}
+                {n.slug === 'no-principio' && <span class="balao">COMEÇAR</span>}
                 <button class={`no ${n.estilo} i${n.imp}${n.ref ? ' repete' : ''}`} data-id={n.ref ? undefined : n.slug} data-ref={n.ref} aria-label={n.t}>
                   <span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${n.ic}</svg>`}></span>
                 </button>
                 <span class="rotulo">{n.t}{n.d && <em>{n.d}</em>}</span>
               </div>
             );
-            const pilha = (ds, nome, extra) => (
-              <div class={`pilha ${extra || ''}`} style={`--cc:var(--${ds[0].estilo});--cc2:var(--${ds[0].estilo}2)`}>
+            const pilha = (ds, nome, extra, op) => (
+              <div class={`pilha ${extra || ''}`} data-k={op?.id} style={`--cc:var(--${ds[0].estilo});--cc2:var(--${ds[0].estilo}2)`}>
                 <button class="pilha-btn" aria-expanded="false">
-                  <span class="cartas"><i></i><i></i><span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${ds[0].ic}</svg>`}></span><span class="anel"></span></span>
-                  <span class="rotulo">{ds.length} {nome}<em class="dica">{ds[0].anoNum != null ? `${fmtAno(ds[0].anoNum)} … ${fmtAno(ds[ds.length - 1].anoNum ?? ds[0].anoNum)}` : `${ds[0].t} … ${ds[ds.length - 1].t}`}</em></span>
+                  <span class="cartas"><i></i><i></i><span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${ds[0].ic}</svg>`}></span><span class="anel"></span>{op && <b class="cont">{ds.length}</b>}</span>
+                  <span class="rotulo">{op ? op.nome : `${ds.length} ${nome}`}<em class="dica">{ds[0].anoNum != null ? `${fmtAno(ds[0].anoNum)} … ${fmtAno(ds[ds.length - 1].anoNum ?? ds[0].anoNum)}` : `${ds[0].t} … ${ds[ds.length - 1].t}`}</em></span>
                 </button>
-                <div class="pilha-corpo"><div class="pilha-int">{ds.map(d => passo(d, false))}</div></div>
+                <div class="pilha-corpo"><div class="pilha-int">{ds.map(d => <>{passo(d, false)}{op?.grade && op.grade.apos === d.slug && <div class="grade">{op.grade.nos.map(g => passo(g, false))}</div>}</>)}</div></div>
               </div>
             );
             return (
               <>
                 {(bl.ref || n).lacuna && <div class="lacuna"><span>{(bl.ref || n).lacuna}</span></div>}
-                {bl.mapa ? (
+                {bl.cena ? (
+                  <div class="cena" data-ent={bl.ent.join(',')} data-ligas={JSON.stringify(bl.ligas)} style={`--n2:${bl.N * 2}`}>
+                    {bl.linhas.map(f => (
+                      <div class="cena-fila">
+                        {f.map(x => <div class="cena-slot" style={`--c:${x.c}`}>{x.pilha ? pilha(x.pilha, '', 'cp', x) : passo(x.n, false)}</div>)}
+                      </div>
+                    ))}
+                  </div>
+                ) : bl.mapa ? (
                   <div class="mapa" style={`--h:${bl.h}px;--n:${bl.N}`}>
                     {bl.marcas.map(t => <span class="reg" style={`top:${t.y}px`}>{t.ano}</span>)}
                     <div class="mapa-int" style={`height:${bl.h}px`}>
@@ -414,11 +470,47 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
       }
       function visivel(el) { return !el.closest('.pilha:not(.aberta) .pilha-corpo'); }
+      function achar(bl, k) { if (k.charAt(0) === '~') k = k.slice(1) + '~r'; return bl.querySelector('[data-k="' + k + '"]'); }
+      /* âncoras de um item (ou pilha) numa cena */
+      function ancora(bl, k, raiz) {
+        var el = achar(bl, k); if (!el || !visivel(el)) return null;
+        if (el.classList.contains('pilha')) {
+          var b = pos(el.querySelector('.pilha-btn'), raiz), rs = [].filter.call(el.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz);
+          return { cx: b.x + b.w / 2, top: b.y - 2, base: u.y + u.h + 4, l: b.x + b.w / 2 - 22, r: b.x + b.w / 2 + 22, cy: b.y + 20 };
+        }
+        var n = pos(el.querySelector('.no'), raiz), r = pos(el.querySelector('.rotulo'), raiz);
+        return { cx: n.x + n.w / 2, top: n.y - 4, base: r.y + r.h + 4, l: n.x - 3, r: n.x + n.w + 3, cy: n.y + n.h / 2 };
+      }
+      function f1(v) { return v.toFixed(1); }
+      function ligasCena(bl, raiz, curva) {
+        var d = '', L; try { L = JSON.parse(bl.dataset.ligas || '[]'); } catch (e) { return ''; }
+        L.forEach(function (g) {
+          var t = g[0], A = g[1], B = g[2];
+          if (t === 'leque') {
+            var fo = [].concat(A).map(function (k) { return ancora(bl, k, raiz); }).filter(Boolean); if (!fo.length) return;
+            var o = { x: fo.reduce(function (s, a) { return s + a.cx; }, 0) / fo.length, y: Math.max.apply(null, fo.map(function (a) { return a.base; })) };
+            [].concat(B).forEach(function (k) { var b = ancora(bl, k, raiz); if (b) d += curva(o, { x: b.cx, y: b.top }); });
+            return;
+          }
+          var a = ancora(bl, A, raiz), b = ancora(bl, B, raiz); if (!a || !b) return;
+          if (t === 'v') d += curva({ x: a.cx, y: a.base }, { x: b.cx, y: b.top });
+          else if (t === 'h') { var e = a.cx < b.cx ? [a, b] : [b, a]; if (e[1].l - e[0].r > 4) d += 'M' + f1(e[0].r) + ' ' + f1(e[0].cy) + 'L' + f1(e[1].l) + ' ' + f1(e[1].cy); }
+          else if (t === 'l') {
+            var esq = b.cx < a.cx, x2 = esq ? b.r : b.l, k = esq ? 70 : -70;
+            d += 'M' + f1(a.cx) + ' ' + f1(a.base) + 'C' + f1(a.cx) + ' ' + f1(a.base + 70) + ' ' + f1(x2 - k) + ' ' + f1(b.cy) + ' ' + f1(x2) + ' ' + f1(b.cy);
+          }
+        });
+        return d;
+      }
       function pontas(bl, raiz) {
         var ini = [], fim = [], interno = [], origem = null;
         if (bl.classList.contains('passo')) {
           var no = bl.querySelector('.no'), r = bl.querySelector('.rotulo'), a = pos(no, raiz), b = pos(r, raiz);
           fim.push({ x: a.x + a.w / 2, y: a.y - 4 }); ini.push({ x: a.x + a.w / 2, y: b.y + b.h + 4 });
+        } else if (bl.classList.contains('cena')) {
+          var ks = (bl.dataset.ent || '').split(',').filter(Boolean), sx = 0, sy = 1e9, nk = 0;
+          ks.forEach(function (k) { var e = achar(bl, k); if (!e) return; var a = pos(e.querySelector('.no'), raiz); sx += a.x + a.w / 2; sy = Math.min(sy, a.y - 4); nk++; });
+          if (nk) fim.push({ x: sx / nk, y: sy });
         } else if (bl.classList.contains('mapa')) {
           [].forEach.call(bl.querySelectorAll('.mp.pai'), function (p) { var a = pos(p.querySelector('.no'), raiz); fim.push({ x: a.x + a.w / 2, y: a.y - 4 }); });
         } else if (bl.classList.contains('evpilha')) {
@@ -444,7 +536,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         var svg = cam.querySelector(':scope > .liga');
         if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'liga'); svg.setAttribute('aria-hidden', 'true'); cam.insertBefore(svg, cam.firstChild); }
         if (!cam.offsetHeight) return;
-        var blocos = [].filter.call(cam.children, function (c) { return c.classList.contains('passo') || c.classList.contains('irmaos') || c.classList.contains('evpilha') || c.classList.contains('mapa'); });
+        var blocos = [].filter.call(cam.children, function (c) { return c.classList.contains('passo') || c.classList.contains('irmaos') || c.classList.contains('evpilha') || c.classList.contains('mapa') || c.classList.contains('cena'); });
         var d = '';
         function curva(a, b) {
           var k = Math.max(14, Math.abs(b.y - a.y) / 2);
@@ -452,6 +544,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           return 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'C' + a.x.toFixed(1) + ' ' + (a.y + k).toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + (b.y - k).toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1);
         }
         blocos.forEach(function (bl) { var q = pontas(bl, cam); if (q.origem) q.interno.forEach(function (t) { d += curva(q.origem, t); }); });
+        blocos.forEach(function (bl) { if (bl.classList.contains('cena')) d += ligasCena(bl, cam, curva); });
         for (var i = 0; i < blocos.length - 1; i++) {
           var A = pontas(blocos[i], cam).ini, B = pontas(blocos[i + 1], cam).fim, pares = [];
           if (A.length === B.length) A.forEach(function (a, k) { pares.push([a, B[k]]); });
@@ -461,8 +554,10 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           pares.forEach(function (p) { d += curva(p[0], p[1]); });
         }
         var todos = [].slice.call(document.querySelectorAll('.caminho')), ia = todos.indexOf(cam);
+        var eu = cam.querySelector('.saida .no');
+        if (eu && ia < todos.length - 1) { var q0 = pos(eu, cam), r0 = pos(eu.parentNode.querySelector('.rotulo'), cam); d += 'M' + f1(q0.x + q0.w / 2) + ' ' + f1(r0.y + r0.h + 4) + 'L' + f1(q0.x + q0.w / 2) + ' ' + cam.offsetHeight; }
         if (ia > 0 && blocos.length) {
-          var sa = todos[ia - 1].querySelector('.mp.saida .no'), fb = pontas(blocos[0], cam).fim[0];
+          var sa = todos[ia - 1].querySelector('.saida .no'), fb = pontas(blocos[0], cam).fim[0];
           if (sa && fb && todos[ia - 1].offsetHeight) { var q = pos(sa, cam); d += curva({ x: q.x + q.w / 2, y: 0 }, fb); }
         }
         svg.setAttribute('width', cam.offsetWidth); svg.setAttribute('height', cam.offsetHeight);
