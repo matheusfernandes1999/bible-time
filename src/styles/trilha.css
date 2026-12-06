@@ -102,7 +102,7 @@
 .irmaos-rot b{min-width:18px;height:18px;display:grid;place-items:center;border-radius:999px;background:var(--borda2);color:var(--ink);font-size:10px}
 .fileira{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 28px 0 40px;position:relative}
 .fileira::-webkit-scrollbar{display:none}
-.coluna+.coluna>.passo:first-child::before{content:"";position:absolute;right:50%;width:112px;top:44px;border-top:3px dotted var(--borda2);opacity:.7;pointer-events:none;z-index:-1}
+.coluna+.coluna>.passo:first-child::before{content:"";position:absolute;right:50%;width:112px;top:44px;border-top:1.5px solid var(--muted);opacity:.45;pointer-events:none;z-index:-1}
 .coluna{flex:0 0 108px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;position:relative}
 .coluna .passo{width:108px;position:relative}
 .fileira .rotulo{max-width:104px}
@@ -133,7 +133,7 @@
 /* descendentes embaixo de cada irmão */
 .desc,.pilha-int{display:flex;flex-direction:column;align-items:center}
 .coluna .desc .passo,.pilha-int .passo{margin-top:6px}
-.coluna .desc .passo::after,.pilha-int .passo::after,.pilha-btn::before{content:"";position:absolute;left:calc(50% - 1.5px);top:-8px;height:14px;border-left:3px dotted var(--borda2);opacity:.8}
+.coluna .desc .passo::after,.pilha-int .passo::after,.pilha-btn::before{content:"";position:absolute;left:calc(50% - .75px);top:-8px;height:14px;border-left:1.5px solid var(--muted);opacity:.45}
 .coluna>.passo+.pilha .pilha-btn::before,.coluna>.passo+.desc .passo:first-child::after{top:-6px}
 .coluna .no{width:62px;height:58px}
 .coluna .no .face{width:46px;height:46px}
@@ -180,7 +180,7 @@
 
 /* ligações entre grupos */
 .liga{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
-.liga path{fill:none;stroke:var(--borda2);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:.1 9;opacity:.9}
+.liga path{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;opacity:.45}
 .trilha.realce .liga,.trilha.recolhendo .liga{opacity:.15}
 .caminho>.passo,.caminho>.irmaos,.caminho>.evpilha{z-index:1}
 .ilustra{display:none}
@@ -197,7 +197,7 @@
 .mapa{position:relative;margin:8px 0 6px;padding-left:34px;padding-right:8px;z-index:1}
 .mapa-int{position:relative}
 .mapa-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.mapa-svg path{fill:none;stroke:var(--borda2);stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 8;vector-effect:non-scaling-stroke;opacity:.95}
+.mapa-svg path{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.45}
 .mapa .reg{position:absolute;left:20px;font-size:9px;color:var(--muted);opacity:.7;font-variant-numeric:tabular-nums;padding-left:10px;transform:translateY(-50%)}
 .mapa .reg::before{content:"";position:absolute;left:0;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--borda2)}
 .mapa .mp{position:absolute;left:calc((var(--cx) - .5) / var(--n) * 100%);width:calc(100% / var(--n));padding:0;display:flex;flex-direction:column;align-items:center;margin:0}
@@ -240,5 +240,5 @@
 .cena .grade .passo::after{display:none}
 
 /* ligações especiais do mapa, em cores próprias para não se confundirem com as da linhagem */
-.mapa-svg path.alt1{stroke:#f2a33a;stroke-width:3.4;opacity:1}
-.mapa-svg path.alt2{stroke:#3fb8f0;stroke-width:3.4;opacity:1}
+.mapa-svg path.alt1{stroke:#f2a33a;stroke-width:1.6;opacity:.9}
+.mapa-svg path.alt2{stroke:#3fb8f0;stroke-width:1.6;opacity:.9}

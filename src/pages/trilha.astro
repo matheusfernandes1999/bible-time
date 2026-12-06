@@ -138,12 +138,12 @@ function montarMapa(nos) {
   /* Ninrode invadiu a Assíria e construiu Nínive */
   if (y.ninrode != null && y.assiria != null && y['ninrode-constroi-ninive'] != null) {
     const meio = Math.round((y.eber + ITEM + y.pelegue) / 2);
-    const yA = y.assiria + 20, yV = y['ninrode-constroi-ninive'] + 20;
-    L(4.5, meio, 3, meio, pa);
+    const yA = y.assiria + 18.5, yV = y['ninrode-constroi-ninive'] + 18.5, yS = y.ninrode + 58;
+    pa.push(`M4.3 ${yS}L4.3 ${meio}L3 ${meio}`);
     L(3, yA, 3, yV, pa); L(3, yA, 2.9, yA, pa); L(3, yV, 2.9, yV, pa);
   }
   /* Babel -> Babilônia */
-  if (y.babel != null && y.babilonia != null) L(4.92, y.babel + 20, 5.08, y.babilonia + 20, pb);
+  if (y.babel != null && y.babilonia != null) L(4.9, y.babel + 18.5, 5.1, y.babilonia + 18.5, pb);
   /* Terá -> Abraão (continua na parte seguinte) */
   /* marcas de ano na lateral */
   const marcas = []; for (let a = 2350; a >= 2000; a -= 50) marcas.push({ ano: a, y: Math.round(Y0 + (ANO0 - a) * K) });
