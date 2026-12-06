@@ -1,0 +1,129 @@
+---
+/* Protótipo: visualização em trilha (estilo Duolingo), pensada para celular.
+   Por enquanto mostra do 1º dia criativo até o Dilúvio. */
+import Base from '../layouts/Base.astro';
+import '../styles/trilha.css';
+import { modelo, BASE, fixBase } from '../lib/site.mjs';
+import { anoTexto } from '../lib/modelo.mjs';
+
+const m = modelo();
+const ic = k => m.icones[k] || m.icones.light || '';
+const INICIO = 'dia-1', FIM = 'diluvio-global';
+const pInicio = m.porSlug.get(INICIO).pos, pFim = m.porSlug.get(FIM).pos;
+const itens = m.itens.filter(i => i.pos != null && i.pos >= pInicio && i.pos <= pFim).sort((a, b) => a.pos - b.pos);
+
+/* seções (como as unidades do Duolingo) */
+const SECOES = [
+  { nome: 'Os dias criativos', parte: 'Parte 1', cor: 'roxo', ate: 'dia-7', emblema: 'light' },
+  { nome: 'O Éden', parte: 'Parte 2', cor: 'verde', ate: 'expulsao-do-paraiso', emblema: 'promise' },
+  { nome: 'Antes do Dilúvio', parte: 'Parte 3', cor: 'azul', ate: FIM, emblema: 'ark' },
+];
+const grupos = []; let atual = [], si = 0;
+for (const it of itens) {
+  atual.push(it);
+  if (it.slug === SECOES[si].ate) { grupos.push({ ...SECOES[si], itens: atual }); atual = []; si++; }
+}
+if (atual.length) grupos.push({ ...SECOES[Math.min(si, SECOES.length - 1)], itens: atual });
+
+/* tipo visual de cada botão */
+const estilo = it => it.importancia === 1 ? 'ouro' : it.faixa === 'serp' ? 'vermelho' : /^dia-/.test(it.slug) ? 'roxo' : it.camada === 'pessoas' ? 'verde' : 'azul';
+/* zigue-zague do caminho */
+const ZIG = [0, 44, 72, 44, 0, -44, -72, -44];
+/* ano real (os dias criativos não têm ano) */
+const anoDe = it => (it.pos < -4026.5 ? null : Math.round(-it.pos));
+const fmtAnos = n => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'ano' : 'anos'}`;
+
+let k = 0, anoAnterior = null, pAnterior = null;
+const secoes = grupos.map((g, gi) => ({
+  ...g,
+  nos: g.itens.map((it, i) => {
+    const ano = anoDe(it);
+    const lacuna = pAnterior != null && ano != null && pAnterior >= -4026.5 ? Math.round(it.pos - pAnterior) : 0;
+    const mostraAno = ano != null && ano !== anoAnterior;
+    if (ano != null) anoAnterior = ano;
+    pAnterior = it.pos;
+    const x = ZIG[k++ % ZIG.length];
+    return {
+      slug: it.slug, t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), estilo: estilo(it), imp: it.importancia, x,
+      ano: mostraAno ? `${ano} AEC` : null, lacuna: lacuna >= 40 ? fmtAnos(lacuna) : null,
+      tit: it.titulo, html: fixBase(it.html || ''), refs: it.refs || '',
+    };
+  }),
+}));
+const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
+const json = JSON.stringify(dados).replace(/</g, '\\u003c');
+---
+<Base titulo="Trilha · Linha do tempo bíblica" ativo="trilha" classe="pg-trilha">
+  <main class="trilha">
+    {secoes.map((s, si) => (
+      <section class={`secao ${s.cor}`}>
+        <header class="faixa-secao">
+          <div><small>{s.parte}</small><strong>{s.nome}</strong></div>
+          <span class="emb" set:html={`<svg viewBox="0 0 100 100" style="border-radius:50%">${ic(s.emblema)}</svg>`}></span>
+        </header>
+        <div class="caminho">
+          {s.nos.map((n, i) => (
+            <>
+              {n.lacuna && <div class="lacuna"><span>{n.lacuna}</span></div>}
+              <div class="passo" style={`--x:${n.x}px`}>
+                {n.ano && <span class="ano">{n.ano}</span>}
+                {si === 0 && i === 0 && <span class="balao">COMEÇAR</span>}
+                <button class={`no ${n.estilo} i${n.imp}`} data-id={n.slug} aria-label={n.t}>
+                  <span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${n.ic}</svg>`}></span>
+                </button>
+                <span class="rotulo">{n.t}{n.d && <em>{n.d}</em>}</span>
+              </div>
+              {i === Math.floor(s.nos.length / 2) && (
+                <div class="ilustra" style={`--lado:${((s.nos[i - 1]?.x || 0) + n.x) > 0 ? -1 : 1}`} set:html={`<span class="med"><svg viewBox="0 0 100 100" aria-hidden="true">${ic(s.emblema)}</svg></span>`}></div>
+              )}
+            </>
+          ))}
+        </div>
+      </section>
+    ))}
+    <p class="fim">Protótipo: do 1º dia criativo até o Dilúvio.</p>
+  </main>
+
+  <div class="t-veu" id="veu"></div>
+  <section class="t-folha" id="folha" role="dialog" aria-modal="true">
+    <div class="pega"></div>
+    <div class="t-topo"><span class="no mini" id="fIc"></span><div><h2 id="fTit"></h2><div class="t-data" id="fData"></div></div></div>
+    <div class="t-texto" id="fTxt"></div>
+    <div class="t-ref" id="fRef"></div>
+    <a class="t-botao" id="fLink" href="#">Abrir página completa</a>
+  </section>
+
+  <script type="application/json" id="tdados" set:html={json}></script>
+  <script is:inline define:vars={{ BASE }}>
+    (function () {
+      var D = JSON.parse(document.getElementById('tdados').textContent);
+      var folha = document.getElementById('folha'), veu = document.getElementById('veu');
+      function abrir(id) {
+        var n = D[id]; if (!n) return;
+        var f = document.getElementById('fIc'); f.className = 'no mini ' + n.e; f.innerHTML = '<span class="face"><svg viewBox="0 0 100 100">' + n.ic + '</svg></span>';
+        document.getElementById('fTit').textContent = n.t;
+        document.getElementById('fData').textContent = n.d;
+        document.getElementById('fTxt').innerHTML = n.html;
+        document.getElementById('fRef').textContent = n.refs;
+        document.getElementById('fLink').href = BASE + 'i/' + id + '/';
+        folha.classList.add('on'); veu.classList.add('on');
+      }
+      function fechar() { folha.classList.remove('on'); veu.classList.remove('on'); }
+      document.querySelectorAll('.trilha .no').forEach(function (b) {
+        b.addEventListener('click', function () {
+          b.classList.remove('pulo'); void b.offsetWidth; b.classList.add('pulo');
+          setTimeout(function () { abrir(b.dataset.id); }, 160);
+        });
+      });
+      veu.onclick = fechar;
+      addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
+      /* arrastar a folha para baixo fecha */
+      var y0 = null;
+      folha.addEventListener('touchstart', function (e) { if (folha.scrollTop <= 0) y0 = e.touches[0].clientY; }, { passive: true });
+      folha.addEventListener('touchmove', function (e) { if (y0 != null && e.touches[0].clientY - y0 > 70) { y0 = null; fechar(); } }, { passive: true });
+      /* os botões entram com uma animação ao aparecer na tela */
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+      document.querySelectorAll('.passo,.ilustra').forEach(function (p) { io.observe(p); });
+    })();
+  </script>
+</Base>

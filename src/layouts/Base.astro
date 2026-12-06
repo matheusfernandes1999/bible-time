@@ -18,6 +18,7 @@ const { titulo = 'Linha do tempo bíblica', ativo = '', classe = '' } = Astro.pr
     <a class="marca" href={BASE}>Linha do tempo bíblica</a>
     <a href={BASE} class:list={[{ on: ativo === 'linha' }]}>Linha do tempo</a>
     <a href={`${BASE}personagens/`} class:list={[{ on: ativo === 'personagens' }]}>Personagens</a>
+    <a href={`${BASE}trilha/`} class:list={[{ on: ativo === 'trilha' }]}>Trilha</a>
     <a href={`${BASE}indice/`} class:list={[{ on: ativo === 'indice' }]}>Índice</a>
     <slot name="barra" />
     <button class="tema" id="tema" type="button" aria-label="Alternar tema claro/escuro"></button>
