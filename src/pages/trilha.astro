@@ -8,7 +8,9 @@ import { anoTexto } from '../lib/modelo.mjs';
 
 const m = modelo();
 const ic = k => m.icones[k] || m.icones.light || '';
-const itens = m.itens.filter(i => i.faixa && i.pos != null).sort((a, b) => a.pos - b.pos);
+/* fora da trilha (continuam na linha do tempo): as 'nações de…' viram só os descendentes de cada filho de Noé */
+const FORA = new Set(['nacoes-de-ca', 'nacoes-de-jafe', 'nacoes-de-sem']);
+const itens = m.itens.filter(i => i.faixa && i.pos != null && !FORA.has(i.slug)).sort((a, b) => a.pos - b.pos);
 const idx = slug => itens.findIndex(i => i.slug === slug);
 const antesDe = slug => itens[idx(slug) - 1]?.slug;
 
@@ -64,7 +66,7 @@ const secoes = grupos.map((g, gi) => ({
 /* fileiras: irmãos (mesmo pai e mãe) ou itens do mesmo ano ficam lado a lado e rolam na horizontal.
    Embaixo de cada irmão vêm os descendentes (pessoas de importância 3), na mesma coluna.
    A linhagem principal (Sete, Sem) fica no centro, e é dela que a trilha continua. */
-const ORDENS = [['abel', 'sete', 'caim'], ['jafe', 'sem', 'ca'], ['nacoes-de-jafe', 'nacoes-de-sem', 'nacoes-de-ca']];
+const ORDENS = [['abel', 'sete', 'caim'], ['jafe', 'sem', 'ca']];
 const ordemDe = slug => { const g = ORDENS.find(o => o.includes(slug)); return g ? g.indexOf(slug) : 99; };
 const MIN_PILHA = 3;
 /* fileiras montadas à mão: itens que são paralelos. 'centro' = item da trilha, os outros ficam do lado dele */
@@ -76,7 +78,7 @@ const FILEIRAS = [
 const REPETE = { antes: 'abel', slugs: ['eva', 'adao'], rot: 'Pais de' };
 const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram uma pilha */
 /* itens que moram na coluna de um irmão sem serem filhos dele nos dados */
-const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim' };
+const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', babel: 'ca', 'ninrode-constroi-ninive': 'ca', gregos: 'jafe' };
 const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
 for (const s of secoes) {
   const blocos = [], usados = new Set();
