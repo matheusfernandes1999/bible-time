@@ -53,22 +53,29 @@ const secoes = grupos.map((g, gi) => ({
     const x = ZIG[k++ % ZIG.length];
     return {
       slug: it.slug, t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), estilo: estilo(it), imp: it.importancia, x,
-      ano: mostraAno ? fmtAno(ano) : null, lacuna: lacuna >= 40 ? fmtAnos(lacuna) : null,
+      ano: mostraAno ? fmtAno(ano) : null, anoNum: ano, lacuna: lacuna >= 40 ? fmtAnos(lacuna) : null,
       tit: it.titulo, html: fixBase(it.html || ''), refs: it.refs || '',
       pais: it.pai ? it.pai.slug + '|' + (it.mae?.slug || '') : null,
       paisTxt: it.pai ? `Filhos de ${it.pai.titulo}${it.mae ? ' e ' + it.mae.titulo : ''}` : null,
     };
   }),
 }));
-/* irmãos seguidos (mesmo pai e mãe) ficam lado a lado, numa fileira que rola na horizontal */
+/* fileiras: itens seguidos do mesmo ano, ou irmãos (mesmo pai e mãe), ficam lado a lado e rolam na horizontal */
 for (const s of secoes) {
   const blocos = [];
   for (const n of s.nos) {
-    const ult = blocos[blocos.length - 1];
-    if (n.pais && ult && ult.pais === n.pais) ult.nos.push(n);
-    else blocos.push({ pais: n.pais, txt: n.paisTxt, nos: [n] });
+    const bl = blocos[blocos.length - 1];
+    const irmao = bl && bl.irmaos && n.pais === bl.pais;
+    const mesmoAno = bl && bl.mesmoAno && n.anoNum === bl.anoNum;
+    if (irmao || mesmoAno) { bl.nos.push(n); bl.irmaos = irmao; bl.mesmoAno = mesmoAno; }
+    else blocos.push({ pais: n.pais, txt: n.paisTxt, anoNum: n.anoNum, irmaos: !!n.pais, mesmoAno: n.anoNum != null, nos: [n] });
   }
+  for (const bl of blocos) bl.rot = bl.irmaos ? bl.txt : bl.mesmoAno ? `Em ${fmtAno(bl.anoNum)}` : '';
   s.blocos = blocos;
+  /* ilustração só ao lado de um item sozinho, perto do meio da seção */
+  const meio = Math.floor(blocos.length / 2);
+  const sozinhos = blocos.map((b, i) => (b.nos.length === 1 ? i : -1)).filter(i => i > 0);
+  s.ilu = sozinhos.length ? sozinhos.reduce((a, b) => (Math.abs(b - meio) < Math.abs(a - meio) ? b : a)) : -1;
 }
 const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
 /* relacionados (nos dois sentidos) e dados curtos de cada um, inclusive dos que estão fora da trilha */
@@ -90,11 +97,12 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
   <main class="trilha">
     {secoes.map((s, si) => (
       <section class={`secao ${s.cor}`}>
-        <header class="faixa-secao">
-          <div><small>{s.parte}</small><strong>{s.nome}</strong></div>
+        <header class="faixa-secao" role="button" tabindex="0" aria-expanded="true">
+          <div><small>{s.parte} · {s.nos.length} itens</small><strong>{s.nome}</strong></div>
+          <span class="seta" aria-hidden="true"></span>
           <span class="emb" set:html={`<svg viewBox="0 0 100 100" style="border-radius:50%">${ic(s.emblema)}</svg>`}></span>
         </header>
-        <div class="caminho">
+        <div class="recolhe"><div class="miolo"><div class="caminho">
           {s.blocos.map((bl, i) => {
             const n = bl.nos[0];
             const passo = (n, ano) => (
@@ -113,17 +121,17 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
                 {bl.nos.length > 1 ? (
                   <div class="irmaos">
                     {n.ano && <span class="ano">{n.ano}</span>}
-                    <span class="irmaos-rot">{bl.txt}<b>{bl.nos.length}</b></span>
+                    <span class="irmaos-rot">{bl.rot}<b>{bl.nos.length}</b></span>
                     <div class="fileira">{bl.nos.map(m => passo(m, false))}</div>
                   </div>
                 ) : passo(n, true)}
-                {i === Math.floor(s.blocos.length / 2) && (
+                {i === s.ilu && (
                   <div class="ilustra" style={`--lado:${((s.blocos[i - 1]?.nos[0].x || 0) + (bl.nos.length > 1 ? 0 : n.x)) > 0 ? -1 : 1}`} set:html={`<span class="med"><svg viewBox="0 0 100 100" aria-hidden="true">${ic(s.emblema)}</svg></span>`}></div>
                 )}
               </>
             );
           })}
-        </div>
+        </div></div></div>
       </section>
     ))}
     <p class="fim">Fim da trilha · Novo Mundo</p>
@@ -159,13 +167,26 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
       function fechar() { folha.classList.remove('on'); veu.classList.remove('on'); }
       var noDe = function (id) { return trilha.querySelector('.no[data-id="' + CSS.escape(id) + '"]'); };
       function naTela(id) {
-        var b = noDe(id); if (!b) return false; var r = b.getBoundingClientRect();
+        var b = noDe(id); if (!b || b.closest('.secao.fechada')) return false; var r = b.getBoundingClientRect();
         return r.top > 150 && r.bottom < innerHeight - 20 && r.left > 0 && r.right < innerWidth;
       }
+      var tRecolhe;
       function limpar() {
+        var camadas = trilha.querySelectorAll('.t-fantasmas:not(.saindo)');
+        if (ativo && camadas.length) {
+          /* o resto da trilha só volta depois que os relacionados entram de novo no item */
+          var noAtivo = noDe(ativo);
+          trilha.classList.add('recolhendo'); clearTimeout(tRecolhe);
+          if (noAtivo) noAtivo.closest('.passo').classList.add('volta');
+          tRecolhe = setTimeout(function () {
+            trilha.classList.remove('recolhendo');
+            trilha.querySelectorAll('.passo.volta').forEach(function (p) { p.classList.remove('volta'); });
+            if (noAtivo) { noAtivo.classList.remove('pulo'); void noAtivo.offsetWidth; noAtivo.classList.add('pulo'); }
+          }, 330);
+        }
         ativo = null; trilha.classList.remove('realce');
         trilha.querySelectorAll('.passo.foco,.passo.viz').forEach(function (p) { p.classList.remove('foco', 'viz'); });
-        trilha.querySelectorAll('.t-fantasmas').forEach(function (c) { c.classList.remove('on'); setTimeout(function () { c.remove(); }, 250); });
+        trilha.querySelectorAll('.t-fantasmas:not(.saindo)').forEach(function (c) { c.classList.add('saindo'); c.classList.remove('on'); setTimeout(function () { c.remove(); }, 520); });
       }
       /* toque 1: destaca o item e faz os relacionados surgirem em volta; toque 2 (ou "Detalhes"): abre a folha */
       function focar(id) {
@@ -198,7 +219,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
             if (n.a && D[id].a) { var a = Math.round(Math.abs(n.p - p0)); dist = a ? a.toLocaleString('pt-BR') + (a === 1 ? ' ano ' : ' anos ') + (n.p < p0 ? 'antes' : 'depois') : 'mesmo ano'; }
             var y0 = cy + dir * 44;
             fios.push('<path d="M' + cx + ' ' + y0 + 'C' + cx + ' ' + (y0 + dir * 50) + ',' + x + ' ' + (y - dir * 70) + ',' + x + ' ' + (y - dir * 30) + '" pathLength="1"/>');
-            html.push('<button class="t-fantasma" data-id="' + o + '" style="left:' + x + 'px;top:' + y + 'px;--dx:' + (cx - x) + 'px;--dy:' + (cy - y) + 'px;--atraso:' + (i * 55) + 'ms">' +
+            html.push('<button class="t-fantasma" data-id="' + o + '" style="left:' + x + 'px;top:' + y + 'px;--dx:' + (cx - x) + 'px;--dy:' + (cy - y) + 'px;--atraso:' + (i * 55) + 'ms;--volta:' + ((lista.length - 1 - i) * 28) + 'ms">' +
               '<span class="no ' + n.e + '"><span class="face"><svg viewBox="0 0 100 100">' + n.ic + '</svg></span></span>' +
               '<span class="t-frotulo">' + (dir < 0 ? '↑ ' : '↓ ') + esc(n.t) + '<em>' + esc(dist || n.d) + '</em></span></button>');
           });
@@ -212,11 +233,33 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           g.onclick = function (e) {
             e.stopPropagation(); var o = g.dataset.id; limpar();
             var x = noDe(o);
-            if (x) { x.closest('.passo').classList.add('visto'); x.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center', inline: 'center' }); setTimeout(function () { x.classList.remove('pulo'); void x.offsetWidth; x.classList.add('pulo'); }, 450); }
+            if (x) { var sec = x.closest('.secao.fechada'); if (sec) alternar(sec, false); x.closest('.passo').classList.add('visto'); setTimeout(function () { x.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center', inline: 'center' }); }, sec ? 480 : 0); setTimeout(function () { x.classList.remove('pulo'); void x.offsetWidth; x.classList.add('pulo'); }, sec ? 900 : 450); }
             else location.href = BASE + 'i/' + o + '/';
           };
         });
       }
+      /* partes recolhíveis (lembra no aparelho) */
+      var secoes = [].slice.call(trilha.querySelectorAll('.secao')), fechadas = [];
+      try { fechadas = JSON.parse(localStorage.getItem('trilhaFechadas') || '[]'); } catch (e) {}
+      function salvar() { try { localStorage.setItem('trilhaFechadas', JSON.stringify(secoes.map(function (s, i) { return s.classList.contains('fechada') ? i : -1; }).filter(function (i) { return i >= 0; }))); } catch (e) {} }
+      function alternar(sec, fechar) {
+        if (fechar == null) fechar = !sec.classList.contains('fechada');
+        if (ativo) limpar();
+        var topo = sec.getBoundingClientRect().top;
+        sec.classList.add('animando'); clearTimeout(sec._t);
+        sec._t = setTimeout(function () { sec.classList.remove('animando'); }, 480);
+        sec.classList.toggle('fechada', fechar);
+        sec.querySelector('.faixa-secao').setAttribute('aria-expanded', String(!fechar));
+        if (fechar && topo < 0) scrollTo({ top: sec.offsetTop + trilha.offsetTop - 70, behavior: reduzir ? 'auto' : 'smooth' });
+        if (!fechar) sec.querySelectorAll('.passo,.ilustra').forEach(function (p, i) { if (!p.classList.contains('visto')) setTimeout(function () { p.classList.add('visto'); }, 60 + i * 35); });
+        salvar();
+      }
+      secoes.forEach(function (sec, i) {
+        if (fechadas.indexOf(i) >= 0) { sec.classList.add('fechada'); sec.querySelector('.faixa-secao').setAttribute('aria-expanded', 'false'); }
+        var h = sec.querySelector('.faixa-secao');
+        h.addEventListener('click', function (e) { e.stopPropagation(); alternar(sec); });
+        h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(sec); } });
+      });
       document.querySelectorAll('.trilha .no').forEach(function (b) {
         b.addEventListener('click', function (e) {
           e.stopPropagation();

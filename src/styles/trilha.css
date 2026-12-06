@@ -75,8 +75,8 @@
 
 /* ---- foco: relacionados surgem em volta ---- */
 .passo{transition:opacity .45s ease,transform .5s cubic-bezier(.2,1.4,.4,1),filter .3s}
-.trilha.realce .passo.visto:not(.foco):not(.viz){opacity:.18;filter:saturate(.4)}
-.trilha.realce .ilustra{opacity:.15}
+.trilha.realce .passo.visto:not(.foco):not(.viz),.trilha.recolhendo .passo.visto:not(.volta){opacity:.18;filter:saturate(.4)}
+.trilha.realce .ilustra,.trilha.recolhendo .ilustra{opacity:.15}
 .trilha.realce .passo.viz .no{box-shadow:0 7px 0 var(--c2),0 0 0 5px color-mix(in srgb,var(--c) 35%,transparent)}
 .t-fantasmas{position:absolute;inset:0;pointer-events:none;z-index:6}
 .t-fios{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
@@ -94,7 +94,7 @@
 .trilha.realce .passo.foco .rotulo{opacity:0}
 @media (prefers-reduced-motion:reduce){.t-fantasma,.t-fios path,.t-detalhes{transition:none}}
 .faixa-secao{transition:opacity .3s}
-.trilha.realce .faixa-secao{opacity:.12;pointer-events:none}
+.trilha.realce .faixa-secao,.trilha.recolhendo .faixa-secao{opacity:.12;pointer-events:none}
 /* irmãos lado a lado */
 .irmaos{position:relative;margin:6px 0 4px}
 .irmaos>.ano{top:8px}
@@ -102,7 +102,29 @@
 .irmaos-rot b{min-width:18px;height:18px;display:grid;place-items:center;border-radius:999px;background:var(--borda2);color:var(--ink);font-size:10px}
 .fileira{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 28px 0 40px;position:relative}
 .fileira::-webkit-scrollbar{display:none}
-.fileira::before{content:"";position:absolute;left:84px;right:84px;top:44px;border-top:3px dotted var(--borda2);opacity:.7;pointer-events:none}
+.fileira .passo+.passo::before{content:"";position:absolute;right:50%;width:112px;top:44px;border-top:3px dotted var(--borda2);opacity:.7;pointer-events:none;z-index:-1}
 .fileira .passo{flex:0 0 108px;scroll-snap-align:center}
 .fileira .rotulo{max-width:104px}
 .trilha.realce .irmaos-rot{opacity:.18}
+/* recolher relacionados: voltam para dentro do item, em ordem inversa */
+.t-fantasmas.saindo{pointer-events:none}
+.t-fantasmas.saindo .t-fantasma{pointer-events:none;transform:translate(var(--dx),var(--dy)) scale(.15);transition:transform .3s cubic-bezier(.55,0,.8,.2) var(--volta),opacity .16s ease-in calc(var(--volta) + .14s)}
+.t-fantasmas.saindo .t-frotulo{opacity:0;transition:opacity .12s}
+.t-fantasmas.saindo .t-fios path{transition:stroke-dashoffset .3s cubic-bezier(.5,0,.9,.4),opacity .3s;opacity:0}
+.t-fantasmas.saindo .t-detalhes{transform:translate(-50%,-14px) scale(.5);opacity:0;transition:transform .2s ease-in,opacity .15s}
+.trilha .passo.foco .no{transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+/* partes recolhíveis */
+.faixa-secao{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.faixa-secao>div{flex:1}
+.faixa-secao:active{transform:translateY(2px);box-shadow:0 2px 0 var(--c2)}
+.faixa-secao .seta{width:22px;height:22px;margin-right:10px;border-radius:50%;background:rgba(255,255,255,.22);position:relative;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.faixa-secao .seta::before{content:"";position:absolute;left:7px;top:6px;width:6px;height:6px;border-right:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(45deg)}
+.secao.fechada .faixa-secao .seta{transform:rotate(-90deg)}
+.recolhe{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr;transition:grid-template-rows .45s cubic-bezier(.3,.7,.2,1)}
+.miolo{min-height:0;min-width:0;transition:opacity .35s ease}
+.secao.fechada .recolhe{grid-template-rows:0fr}
+.secao.fechada .miolo{opacity:0}
+.secao.fechada .miolo,.secao.animando .miolo{overflow:hidden}
+.secao.fechada .faixa-secao{position:relative;top:0}
+@media (prefers-reduced-motion:reduce){.recolhe,.miolo,.faixa-secao .seta{transition:none}}
+.fileira{isolation:isolate}
