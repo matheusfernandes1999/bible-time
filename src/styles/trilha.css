@@ -200,12 +200,12 @@
 .mapa-svg path{fill:none;stroke:var(--borda2);stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 8;vector-effect:non-scaling-stroke;opacity:.95}
 .mapa .reg{position:absolute;left:20px;font-size:9px;color:var(--muted);opacity:.7;font-variant-numeric:tabular-nums;padding-left:10px;transform:translateY(-50%)}
 .mapa .reg::before{content:"";position:absolute;left:0;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--borda2)}
-.mapa .mp{position:absolute;left:calc((var(--cx) - .5) / 6 * 100%);width:calc(100% / 6);padding:0;display:flex;flex-direction:column;align-items:center;margin:0}
+.mapa .mp{position:absolute;left:calc((var(--cx) - .5) / var(--n) * 100%);width:calc(100% / var(--n));padding:0;display:flex;flex-direction:column;align-items:center;margin:0}
 .mapa .mp>.no,.mapa .mp>.rotulo{margin-left:0}
-.mapa .no{width:44px;height:41px;box-shadow:0 4px 0 var(--c2)}
-.mapa .no .face{width:32px;height:32px}
+.mapa .no{width:40px;height:37px;box-shadow:0 4px 0 var(--c2)}
+.mapa .no .face{width:29px;height:29px}
 .mapa .no::after{display:none}
-.mapa .rotulo{margin-top:8px;width:92%;max-width:none;font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapa .rotulo{margin-top:8px;width:92%;max-width:none;font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:visible;text-align:center;letter-spacing:-.2px}
 .mapa .rotulo em{display:none}
-.nota-mapa{position:absolute;width:34%;font-size:9.5px;font-style:italic;line-height:1.25;color:var(--muted);padding:0 4px;transform:translateX(-12%)}
+.nota-mapa{position:absolute;width:40%;font-size:9.5px;font-style:italic;line-height:1.25;color:var(--muted);padding:0 4px;transform:translateX(-12%)}
 .trilha.realce .mapa-svg,.trilha.recolhendo .mapa-svg{opacity:.15}
