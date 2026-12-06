@@ -62,33 +62,52 @@ const secoes = grupos.map((g, gi) => ({
   }),
 }));
 /* fileiras: irmãos (mesmo pai e mãe) ou itens do mesmo ano ficam lado a lado e rolam na horizontal.
-   Embaixo de cada irmão vêm os descendentes (pessoas de importância 3), na mesma coluna. */
-const ORDEM_IRMAOS = ['sem', 'ca', 'jafe'];
+   Embaixo de cada irmão vêm os descendentes (pessoas de importância 3), na mesma coluna.
+   A linhagem principal (Sete, Sem) fica no centro, e é dela que a trilha continua. */
+const ORDENS = [['abel', 'sete', 'caim'], ['jafe', 'sem', 'ca'], ['nacoes-de-jafe', 'nacoes-de-sem', 'nacoes-de-ca']];
+const ordemDe = slug => { const g = ORDENS.find(o => o.includes(slug)); return g ? g.indexOf(slug) : 99; };
 const MIN_PILHA = 3;
-/* itens que aconteceram ao mesmo tempo e ficam lado a lado (mesmo sem a mesma data) */
-const PARALELOS = [{ rot: 'Na época de Noé', slugs: ['noe', 'anjos-desobedientes', 'nefilins'] }];
-const paralelo = slug => PARALELOS.findIndex(g => g.slugs.includes(slug));
+/* fileiras montadas à mão: itens que são paralelos. 'centro' = item da trilha, os outros ficam do lado dele */
+const FILEIRAS = [
+  { slugs: ['dia-1', 'dia-2', 'dia-3', 'dia-4', 'dia-5'], rot: 'Dias criativos' },
+  { slugs: ['adao', 'eva'], rot: 'Criados no 6º dia' },
+  { slugs: ['anjos-desobedientes', 'morte-de-adao'], centro: 'morte-de-adao' },
+  { slugs: ['nefilins', 'noe'], centro: 'noe' },
+];
+/* Adão e Eva aparecem de novo, como pais de Abel, Sete e Caim (toque leva ao original) */
+const REPETE = { antes: 'abel', slugs: ['eva', 'adao'], rot: 'Pais de' };
 const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram uma pilha */
-/* linhagens que os dados ainda não ligam por 'pai': item -> irmão a cuja coluna pertence */
-const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', enoque: 'sete' };
+/* itens que moram na coluna de um irmão sem serem filhos dele nos dados */
+const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', enoque: 'sete', 'enoque-e-levado': 'abel' };
+const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
 for (const s of secoes) {
-  const blocos = [];
+  const blocos = [], usados = new Set();
   for (const n of s.nos) {
+    if (usados.has(n.slug)) continue;
+    if (n.slug === REPETE.antes) {
+      const rs = REPETE.slugs.map(k => todosNos.get(k)).filter(Boolean).map(o => ({ ...o, ref: o.slug, slug: o.slug + '~r', ano: null, lacuna: null }));
+      blocos.push({ repete: true, rotFixo: REPETE.rot, nos: rs, desc: {} });
+    }
+    const fx = FILEIRAS.find(g => g.slugs.includes(n.slug));
+    if (fx) {
+      const nos = fx.slugs.map(k => s.nos.find(o => o.slug === k)).filter(Boolean);
+      nos.forEach(o => usados.add(o.slug));
+      const ref = fx.centro ? nos.find(o => o.slug === fx.centro) : nos[0];
+      blocos.push({ fixo: true, lado: !!fx.centro, centroSlug: fx.centro, ref, rotFixo: fx.rot || '', anoNum: ref.anoNum, nos, desc: {} });
+      continue;
+    }
     const bl = blocos[blocos.length - 1];
-    const pg = paralelo(n.slug);
-    if (pg >= 0 && bl && bl.paralelo === pg) { bl.nos.push(n); continue; }
-    const irmao = pg < 0 && n.pais && bl && bl.irmaos && n.pais === bl.pais;
-    const mesmoAno = pg < 0 && !n.pais && bl && bl.mesmoAno && n.anoNum === bl.anoNum;
+    const irmao = n.pais && bl && bl.irmaos && n.pais === bl.pais;
+    const mesmoAno = !n.pais && bl && bl.mesmoAno && n.anoNum === bl.anoNum;
     if (irmao || mesmoAno) bl.nos.push(n);
-    else if (pg >= 0) blocos.push({ paralelo: pg, rotFixo: PARALELOS[pg].rot, anoNum: n.anoNum, nos: [n], desc: {} });
     else blocos.push({ pais: n.pais, txt: n.paisTxt, anoNum: n.anoNum, irmaos: !!n.pais, mesmoAno: !n.pais && n.anoNum != null, nos: [n], desc: {} });
   }
   /* descendentes saem do fluxo principal e vão para a coluna do irmão */
   const dono = new Map(); // slug -> slug do irmão (coluna)
   const multi = new Map();
-  for (const bl of blocos) if (bl.irmaos && bl.nos.length > 1) {
-    bl.nos.sort((a, b) => (ORDEM_IRMAOS.indexOf(a.slug) + 99 * (ORDEM_IRMAOS.indexOf(a.slug) < 0)) - (ORDEM_IRMAOS.indexOf(b.slug) + 99 * (ORDEM_IRMAOS.indexOf(b.slug) < 0)));
-    for (const n of bl.nos) multi.set(n.slug, bl);
+  for (const bl of blocos) if ((bl.irmaos || bl.mesmoAno) && bl.nos.length > 1) {
+    bl.nos.sort((a, b) => ordemDe(a.slug) - ordemDe(b.slug));
+    if (bl.irmaos) for (const n of bl.nos) multi.set(n.slug, bl);
   }
   for (const n of s.nos) {
     const d = EXTRA_COLUNA[n.slug] && dono.has(EXTRA_COLUNA[n.slug]) ? dono.get(EXTRA_COLUNA[n.slug]) : (n.imp === 3 && n.pessoa ? dono.get(n.paiSlug) : null);
@@ -96,7 +115,7 @@ for (const s of secoes) {
     else if (multi.has(n.slug)) { dono.set(n.slug, n.slug); multi.get(n.slug).desc[n.slug] = []; }
   }
   for (const bl of blocos) for (const k of Object.keys(bl.desc)) bl.desc[k] = s.nos.filter(n => n.coluna === k);
-  s.blocos = blocos.map(bl => bl).filter(bl => !bl.nos.every(n => n.coluna));
+  s.blocos = blocos.filter(bl => !bl.nos.every(n => n.coluna));
   /* itens soltos de importância 3, em sequência, viram uma pilha */
   const saida = []; let corrida = [];
   const solta = () => { if (corrida.length >= MIN_EVENTOS) saida.push({ pilhaEv: true, nos: corrida.map(b => b.nos[0]), desc: {} }); else saida.push(...corrida); corrida = []; };
@@ -105,7 +124,7 @@ for (const s of secoes) {
   s.blocos = saida;
   /* item sozinho logo antes de uma fileira fica no centro */
   s.blocos.forEach((bl, i) => { if (bl.nos.length === 1 && !bl.pilhaEv && s.blocos[i + 1]?.nos.length > 1) bl.centro = true; });
-  for (const bl of s.blocos) bl.rot = bl.rotFixo ? bl.rotFixo : bl.irmaos ? bl.txt : bl.mesmoAno ? `Em ${fmtAno(bl.anoNum)}` : '';
+  for (const bl of s.blocos) bl.rot = bl.rotFixo != null && (bl.rotFixo || bl.fixo || bl.repete) ? bl.rotFixo : bl.irmaos ? bl.txt : bl.mesmoAno ? `Em ${fmtAno(bl.anoNum)}` : '';
 }
 if (false) for (const s of secoes) console.log('SEC', s.nome, s.blocos.map(b => b.nos.length > 1 ? '[' + b.nos.map(n => n.slug + (b.desc[n.slug]?.length ? '+' + b.desc[n.slug].length : '')).join(',') + ']' : b.nos[0].slug + ':' + b.nos[0].imp + (b.nos[0].pessoa ? 'p' : '')).join(' '));
 const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
@@ -140,7 +159,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
               <div class="passo" style={`--x:${bl.nos.length > 1 || bl.centro ? 0 : n.x}px`}>
                 {ano && n.ano && <span class="ano">{n.ano}</span>}
                 {si === 0 && i === 0 && <span class="balao">COMEÇAR</span>}
-                <button class={`no ${n.estilo} i${n.imp}`} data-id={n.slug} aria-label={n.t}>
+                <button class={`no ${n.estilo} i${n.imp}${n.ref ? ' repete' : ''}`} data-id={n.ref ? undefined : n.slug} data-ref={n.ref} aria-label={n.t}>
                   <span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${n.ic}</svg>`}></span>
                 </button>
                 <span class="rotulo">{n.t}{n.d && <em>{n.d}</em>}</span>
@@ -157,15 +176,16 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
             );
             return (
               <>
-                {n.lacuna && <div class="lacuna"><span>{n.lacuna}</span></div>}
+                {(bl.ref || n).lacuna && <div class="lacuna"><span>{(bl.ref || n).lacuna}</span></div>}
                 {bl.pilhaEv ? <div class="evpilha">{pilha(bl.nos, 'itens', 'solta')}</div> : bl.nos.length > 1 ? (
                   <div class="irmaos">
-                    {n.ano && <span class="ano">{n.ano}</span>}
-                    <span class="irmaos-rot">{bl.rot}<b>{bl.nos.length}</b></span>
-                    <div class="fileira">{bl.nos.map(m => {
+                    {(bl.ref || n).ano && <span class="ano">{(bl.ref || n).ano}</span>}
+                    {bl.rot && <span class="irmaos-rot">{bl.rot}<b>{bl.nos.length}</b></span>}
+                    <div class="fileira">{(bl.lado ? [...bl.nos, ...Array(Math.max(0, 3 - bl.nos.length)).fill(null)] : bl.nos).map(m => {
+                      if (!m) return <div class="coluna vazia" aria-hidden="true"></div>;
                       const ds = bl.desc[m.slug] || [];
                       return (
-                        <div class="coluna">
+                        <div class={`coluna${bl.centroSlug === m.slug ? ' centro' : ''}`}>
                           {passo(m, false)}
                           {ds.length >= MIN_PILHA ? (
                             pilha(ds, 'descendentes')
@@ -216,6 +236,16 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
       function naTela(id) {
         var b = noDe(id); if (!b || b.closest('.secao.fechada') || b.closest('.pilha:not(.aberta)')) return false; var r = b.getBoundingClientRect();
         return r.top > 150 && r.bottom < innerHeight - 20 && r.left > 0 && r.right < innerWidth;
+      }
+      /* leva até um item da trilha (abre a parte/pilha se estiver fechada); false se ele não está na trilha */
+      function irAo(o) {
+        var x = noDe(o); if (!x) return false;
+        var sec = x.closest('.secao.fechada'); if (sec) alternar(sec, false);
+        var pil = x.closest('.pilha:not(.aberta)'); if (pil) abrirPilha(pil, true);
+        x.closest('.passo').classList.add('visto');
+        setTimeout(function () { x.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center', inline: 'center' }); }, sec ? 480 : 0);
+        setTimeout(function () { x.classList.remove('pulo'); void x.offsetWidth; x.classList.add('pulo'); }, sec ? 900 : 450);
+        return true;
       }
       var tRecolhe;
       function limpar() {
@@ -279,9 +309,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         camada.querySelectorAll('.t-fantasma').forEach(function (g) {
           g.onclick = function (e) {
             e.stopPropagation(); var o = g.dataset.id; limpar();
-            var x = noDe(o);
-            if (x) { var sec = x.closest('.secao.fechada'); if (sec) alternar(sec, false); var pil = x.closest('.pilha:not(.aberta)'); if (pil) abrirPilha(pil, true); x.closest('.passo').classList.add('visto'); setTimeout(function () { x.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center', inline: 'center' }); }, sec ? 480 : 0); setTimeout(function () { x.classList.remove('pulo'); void x.offsetWidth; x.classList.add('pulo'); }, sec ? 900 : 450); }
-            else location.href = BASE + 'i/' + o + '/';
+            if (!irAo(o)) location.href = BASE + 'i/' + o + '/';
           };
         });
       }
@@ -302,14 +330,18 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           var p = bl.querySelector('.pilha'), q = pos(p, raiz), rs = [].filter.call(p.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz);
           fim.push({ x: q.x + q.w / 2, y: q.y + 2 }); ini.push({ x: q.x + q.w / 2, y: u.y + u.h + 4 });
         } else {
-          [].forEach.call(bl.querySelectorAll('.coluna'), function (c) {
-            var n1 = c.querySelector('.no, .pilha-btn'), rs = [].filter.call(c.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz), cc = pos(c, raiz);
-            var f = pos(n1, raiz);
-            interno.push({ x: cc.x + cc.w / 2, y: f.y - 4 }); ini.push({ x: cc.x + cc.w / 2, y: u.y + u.h + 4 });
-          });
-          var pl = bl.querySelector('.irmaos-rot');
-          if (pl) { var pp = pos(pl, raiz); fim.push({ x: pp.x + pp.w / 2, y: pp.y - 3 }); origem = { x: pp.x + pp.w / 2, y: pp.y + pp.h + 3 }; }
-          else fim = interno.slice();
+          var cols = [].filter.call(bl.querySelectorAll('.coluna'), function (c) { return !c.classList.contains('vazia'); });
+          var base = function (c) { var rs = [].filter.call(c.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz), cc = pos(c, raiz); return { x: cc.x + cc.w / 2, y: u.y + u.h + 4 }; };
+          var topo = function (c) { var f = pos(c.querySelector('.no, .pilha-btn'), raiz), cc = pos(c, raiz); return { x: cc.x + cc.w / 2, y: f.y - 4 }; };
+          var centro = bl.querySelector('.coluna.centro'), pl = bl.querySelector('.irmaos-rot');
+          if (centro) { fim.push(topo(centro)); ini.push(base(centro)); }
+          else {
+            cols.forEach(function (c) { interno.push(topo(c)); });
+            /* a trilha continua pela coluna do meio (a linhagem principal) */
+            (cols.length % 2 ? [cols[(cols.length - 1) / 2]] : cols).forEach(function (c) { ini.push(base(c)); });
+            if (pl) { var pp = pos(pl, raiz); fim.push({ x: pp.x + pp.w / 2, y: pp.y - 3 }); origem = { x: pp.x + pp.w / 2, y: pp.y + pp.h + 3 }; }
+            else fim = interno.slice();
+          }
         }
         return { ini: ini, fim: fim, interno: interno, origem: origem };
       }
@@ -394,6 +426,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         b.addEventListener('click', function (e) {
           e.stopPropagation();
           b.classList.remove('pulo'); void b.offsetWidth; b.classList.add('pulo');
+          if (b.dataset.ref) { limpar(); irAo(b.dataset.ref); return; }
           var id = b.dataset.id;
           if (ativo === id) { limpar(); setTimeout(function () { abrir(id); }, 120); return; }
           setTimeout(function () { focar(id); }, 140);
