@@ -47,9 +47,21 @@ const secoes = grupos.map((g, gi) => ({
       slug: it.slug, t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), estilo: estilo(it), imp: it.importancia, x,
       ano: mostraAno ? `${ano} AEC` : null, lacuna: lacuna >= 40 ? fmtAnos(lacuna) : null,
       tit: it.titulo, html: fixBase(it.html || ''), refs: it.refs || '',
+      pais: it.pai ? it.pai.slug + '|' + (it.mae?.slug || '') : null,
+      paisTxt: it.pai ? `Filhos de ${it.pai.titulo}${it.mae ? ' e ' + it.mae.titulo : ''}` : null,
     };
   }),
 }));
+/* irmãos seguidos (mesmo pai e mãe) ficam lado a lado, numa fileira que rola na horizontal */
+for (const s of secoes) {
+  const blocos = [];
+  for (const n of s.nos) {
+    const ult = blocos[blocos.length - 1];
+    if (n.pais && ult && ult.pais === n.pais) ult.nos.push(n);
+    else blocos.push({ pais: n.pais, txt: n.paisTxt, nos: [n] });
+  }
+  s.blocos = blocos;
+}
 const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
 /* relacionados (nos dois sentidos) e dados curtos de cada um, inclusive dos que estão fora da trilha */
 const naTrilha = new Set(Object.keys(dados));
@@ -75,22 +87,34 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           <span class="emb" set:html={`<svg viewBox="0 0 100 100" style="border-radius:50%">${ic(s.emblema)}</svg>`}></span>
         </header>
         <div class="caminho">
-          {s.nos.map((n, i) => (
-            <>
-              {n.lacuna && <div class="lacuna"><span>{n.lacuna}</span></div>}
-              <div class="passo" style={`--x:${n.x}px`}>
-                {n.ano && <span class="ano">{n.ano}</span>}
+          {s.blocos.map((bl, i) => {
+            const n = bl.nos[0];
+            const passo = (n, ano) => (
+              <div class="passo" style={`--x:${bl.nos.length > 1 ? 0 : n.x}px`}>
+                {ano && n.ano && <span class="ano">{n.ano}</span>}
                 {si === 0 && i === 0 && <span class="balao">COMEÇAR</span>}
                 <button class={`no ${n.estilo} i${n.imp}`} data-id={n.slug} aria-label={n.t}>
                   <span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${n.ic}</svg>`}></span>
                 </button>
                 <span class="rotulo">{n.t}{n.d && <em>{n.d}</em>}</span>
               </div>
-              {i === Math.floor(s.nos.length / 2) && (
-                <div class="ilustra" style={`--lado:${((s.nos[i - 1]?.x || 0) + n.x) > 0 ? -1 : 1}`} set:html={`<span class="med"><svg viewBox="0 0 100 100" aria-hidden="true">${ic(s.emblema)}</svg></span>`}></div>
-              )}
-            </>
-          ))}
+            );
+            return (
+              <>
+                {n.lacuna && <div class="lacuna"><span>{n.lacuna}</span></div>}
+                {bl.nos.length > 1 ? (
+                  <div class="irmaos">
+                    {n.ano && <span class="ano">{n.ano}</span>}
+                    <span class="irmaos-rot">{bl.txt}<b>{bl.nos.length}</b></span>
+                    <div class="fileira">{bl.nos.map(m => passo(m, false))}</div>
+                  </div>
+                ) : passo(n, true)}
+                {i === Math.floor(s.blocos.length / 2) && (
+                  <div class="ilustra" style={`--lado:${((s.blocos[i - 1]?.nos[0].x || 0) + (bl.nos.length > 1 ? 0 : n.x)) > 0 ? -1 : 1}`} set:html={`<span class="med"><svg viewBox="0 0 100 100" aria-hidden="true">${ic(s.emblema)}</svg></span>`}></div>
+                )}
+              </>
+            );
+          })}
         </div>
       </section>
     ))}
@@ -128,7 +152,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
       var noDe = function (id) { return trilha.querySelector('.no[data-id="' + CSS.escape(id) + '"]'); };
       function naTela(id) {
         var b = noDe(id); if (!b) return false; var r = b.getBoundingClientRect();
-        return r.top > 150 && r.bottom < innerHeight - 20;
+        return r.top > 150 && r.bottom < innerHeight - 20 && r.left > 0 && r.right < innerWidth;
       }
       function limpar() {
         ativo = null; trilha.classList.remove('realce');
@@ -180,7 +204,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           g.onclick = function (e) {
             e.stopPropagation(); var o = g.dataset.id; limpar();
             var x = noDe(o);
-            if (x) { x.closest('.passo').classList.add('visto'); x.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center' }); setTimeout(function () { x.classList.remove('pulo'); void x.offsetWidth; x.classList.add('pulo'); }, 450); }
+            if (x) { x.closest('.passo').classList.add('visto'); x.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center', inline: 'center' }); setTimeout(function () { x.classList.remove('pulo'); void x.offsetWidth; x.classList.add('pulo'); }, 450); }
             else location.href = BASE + 'i/' + o + '/';
           };
         });

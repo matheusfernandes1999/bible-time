@@ -95,3 +95,14 @@
 @media (prefers-reduced-motion:reduce){.t-fantasma,.t-fios path,.t-detalhes{transition:none}}
 .faixa-secao{transition:opacity .3s}
 .trilha.realce .faixa-secao{opacity:.12;pointer-events:none}
+/* irmãos lado a lado */
+.irmaos{position:relative;margin:6px 0 4px}
+.irmaos>.ano{top:8px}
+.irmaos-rot{display:flex;align-items:center;gap:6px;width:max-content;margin:0 auto 2px;padding:4px 6px 4px 12px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--muted);background:var(--chipbg);border:1px solid var(--borda)}
+.irmaos-rot b{min-width:18px;height:18px;display:grid;place-items:center;border-radius:999px;background:var(--borda2);color:var(--ink);font-size:10px}
+.fileira{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 28px 0 40px;position:relative}
+.fileira::-webkit-scrollbar{display:none}
+.fileira::before{content:"";position:absolute;left:84px;right:84px;top:44px;border-top:3px dotted var(--borda2);opacity:.7;pointer-events:none}
+.fileira .passo{flex:0 0 108px;scroll-snap-align:center}
+.fileira .rotulo{max-width:104px}
+.trilha.realce .irmaos-rot{opacity:.18}
