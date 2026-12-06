@@ -117,7 +117,7 @@ function montarMapa(nos) {
   });
   const baixo = Math.max(...itens.map(i => i.y));
   const H = baixo + ITEM + 24;
-  const ps = []; const L = (x1, y1, x2, y2) => ps.push(`M${x1} ${y1}L${x2} ${y2}`);
+  const ps = [], pa = [], pb = []; const L = (x1, y1, x2, y2, al = ps) => al.push(`M${x1} ${y1}L${x2} ${y2}`);
   /* raias: pontilhado entre um item e o seguinte */
   MAPA.raias.forEach((r, i) => {
     const l = r.filter(sl => y[sl] != null).sort((a, b) => y[a] - y[b]);
@@ -139,15 +139,15 @@ function montarMapa(nos) {
   if (y.ninrode != null && y.assiria != null && y['ninrode-constroi-ninive'] != null) {
     const meio = Math.round((y.eber + ITEM + y.pelegue) / 2);
     const yA = y.assiria + 20, yV = y['ninrode-constroi-ninive'] + 20;
-    L(4.5, meio, 3, meio);
-    L(3, yA, 3, yV); L(3, yA, 2.9, yA); L(3, yV, 2.9, yV);
+    L(4.5, meio, 3, meio, pa);
+    L(3, yA, 3, yV, pa); L(3, yA, 2.9, yA, pa); L(3, yV, 2.9, yV, pa);
   }
   /* Babel -> Babilônia */
-  if (y.babel != null && y.babilonia != null) L(4.92, y.babel + 20, 5.08, y.babilonia + 20);
+  if (y.babel != null && y.babilonia != null) L(4.92, y.babel + 20, 5.08, y.babilonia + 20, pb);
   /* Terá -> Abraão (continua na parte seguinte) */
   /* marcas de ano na lateral */
   const marcas = []; for (let a = 2350; a >= 2000; a -= 50) marcas.push({ ano: a, y: Math.round(Y0 + (ANO0 - a) * K) });
-  return { mapa: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos: itens.map(i => i.n), itens, h: H, N, d: ps.join(''), marcas, nota: MAPA.nota.texto, notaX: MAPA.nota.raia, notaY, desc: {} };
+  return { mapa: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos: itens.map(i => i.n), itens, h: H, N, d: ps.join(''), da: pa.join(''), db: pb.join(''), marcas, nota: MAPA.nota.texto, notaX: MAPA.nota.raia, notaY, desc: {} };
 }
 
 /* Cenas (partes 1 a 3): linhas com posição fixa numa grade de 7 colunas, seguindo o desenho do Matheus.
@@ -314,7 +314,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
                   <div class="mapa" style={`--h:${bl.h}px;--n:${bl.N}`}>
                     {bl.marcas.map(t => <span class="reg" style={`top:${t.y}px`}>{t.ano}</span>)}
                     <div class="mapa-int" style={`height:${bl.h}px`}>
-                      <svg class="mapa-svg" viewBox={`0 0 ${bl.N} ${bl.h}`} preserveAspectRatio="none" aria-hidden="true"><path d={bl.d}></path></svg>
+                      <svg class="mapa-svg" viewBox={`0 0 ${bl.N} ${bl.h}`} preserveAspectRatio="none" aria-hidden="true"><path d={bl.d}></path><path class="alt1" d={bl.da}></path><path class="alt2" d={bl.db}></path></svg>
                       {bl.itens.map(it => (
                         <div class={`passo mp${it.pai ? ' pai' : ''}${it.saida ? ' saida' : ''}`} style={`--cx:${it.x};top:${it.y}px;--x:0px`}>
                           <button class={`no ${it.n.estilo} i${it.n.imp}`} data-id={it.n.slug} aria-label={it.n.t}>

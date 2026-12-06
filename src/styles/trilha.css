@@ -238,3 +238,7 @@
 .cena .grade{display:grid;grid-template-columns:1fr 1fr;width:200%;margin-top:34px;row-gap:12px}
 .cena .grade .passo{margin-top:0}
 .cena .grade .passo::after{display:none}
+
+/* ligações especiais do mapa, em cores próprias para não se confundirem com as da linhagem */
+.mapa-svg path.alt1{stroke:#f2a33a;stroke-width:3.4;opacity:1}
+.mapa-svg path.alt2{stroke:#3fb8f0;stroke-width:3.4;opacity:1}
