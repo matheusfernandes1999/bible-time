@@ -1,32 +1,640 @@
 ---
+/* Protótipo: visualização em trilha (estilo Duolingo), pensada para celular.
+   Por enquanto mostra do 1º dia criativo até o Dilúvio. */
 import Base from '../layouts/Base.astro';
-import '../styles/linha.css';
+import '../styles/trilha.css';
 import { modelo, BASE, fixBase } from '../lib/site.mjs';
-import { dadosLinhaDoTempo } from '../lib/modelo.mjs';
-const dados = dadosLinhaDoTempo(modelo());
-const VERSAO = Date.now().toString(36);
-const json = fixBase(JSON.stringify(dados)).replace(/</g, '\\u003c');
+import { anoTexto } from '../lib/modelo.mjs';
+
+const m = modelo();
+const ic = k => m.icones[k] || m.icones.light || '';
+/* fora da trilha (continuam na linha do tempo): as 'nações de…' viram só os descendentes de cada filho de Noé */
+const FORA = new Set(['nacoes-de-ca', 'nacoes-de-jafe', 'nacoes-de-sem']);
+const itens = m.itens.filter(i => i.faixa && i.pos != null && !FORA.has(i.slug)).sort((a, b) => a.pos - b.pos);
+const idx = slug => itens.findIndex(i => i.slug === slug);
+const antesDe = slug => itens[idx(slug) - 1]?.slug;
+
+/* seções (como as unidades do Duolingo): as duas primeiras são fixas, o resto segue as eras */
+const CORES = ['roxo', 'verde', 'azul'];
+const SECOES = [
+  { nome: 'Os dias criativos', ate: 'dia-7', emblema: 'light' },
+  { nome: 'O Éden', ate: 'expulsao-do-paraiso', emblema: 'promise' },
+];
+const eras = m.eras.slice(1);
+eras.forEach((e, i) => {
+  const prox = eras[i + 1];
+  SECOES.push({ nome: e.nome, descricao: e.descricao, ate: prox ? antesDe(prox.inicio) : itens[itens.length - 1].slug, emblema: m.porSlug.get(e.inicio)?.icone || 'light' });
+});
+SECOES.forEach((s, i) => { s.parte = `Parte ${i + 1}`; s.cor = CORES[i % CORES.length]; });
+const grupos = []; let atual = [], si = 0;
+for (const it of itens) {
+  atual.push(it);
+  if (it.slug === SECOES[si]?.ate) { grupos.push({ ...SECOES[si], itens: atual }); atual = []; si++; }
+}
+if (atual.length) grupos.push({ ...SECOES[Math.min(si, SECOES.length - 1)], itens: atual });
+
+/* tipo visual de cada botão */
+const estilo = it => it.importancia === 1 ? 'ouro' : it.faixa === 'serp' ? 'vermelho' : /^dia-/.test(it.slug) ? 'roxo' : it.camada === 'pessoas' ? 'verde' : 'azul';
+/* zigue-zague do caminho */
+const ZIG = [0]; /* trilha reta */
+/* ano real (os dias criativos não têm ano) */
+const temAno = it => it.pos >= -4026.5 && it.especial !== 'futuro';
+const anoDe = it => (temAno(it) ? Math.round(it.pos) : null);
+const fmtAno = a => (a <= 0 ? `${-a} AEC` : `${a} EC`);
+const fmtAnos = n => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'ano' : 'anos'}`;
+
+let k = 0, anoAnterior = null, anterior = null;
+const secoes = grupos.map((g, gi) => ({
+  ...g,
+  nos: g.itens.map((it, i) => {
+    const ano = anoDe(it);
+    const lacuna = anterior && ano != null && temAno(anterior) ? Math.round(it.pos - anterior.pos) : 0;
+    const mostraAno = ano != null && ano !== anoAnterior;
+    if (ano != null) anoAnterior = ano;
+    anterior = it;
+    const x = ZIG[k++ % ZIG.length];
+    return {
+      slug: it.slug, t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), estilo: estilo(it), imp: it.importancia, x,
+      ano: mostraAno ? fmtAno(ano) : null, anoNum: ano, lacuna: lacuna >= 40 ? fmtAnos(lacuna) : null,
+      tit: it.titulo, html: fixBase(it.html || ''), refs: it.refs || '',
+      paiSlug: it.pai?.slug || null, pessoa: it.tipo === 'pessoa',
+      pais: it.pai ? it.pai.slug + '|' + (it.mae?.slug || '') : null,
+      paisTxt: it.pai ? `Filhos de ${it.pai.titulo}${it.mae ? ' e ' + it.mae.titulo : ''}` : null,
+    };
+  }),
+}));
+/* fileiras: irmãos (mesmo pai e mãe) ou itens do mesmo ano ficam lado a lado e rolam na horizontal.
+   Embaixo de cada irmão vêm os descendentes (pessoas de importância 3), na mesma coluna.
+   A linhagem principal (Sete, Sem) fica no centro, e é dela que a trilha continua. */
+const ORDENS = [['abel', 'sete', 'caim'], ['jafe', 'sem', 'ca']];
+const ordemDe = slug => { const g = ORDENS.find(o => o.includes(slug)); return g ? g.indexOf(slug) : 99; };
+const MIN_PILHA = 3;
+/* fileiras montadas à mão: itens que são paralelos. 'centro' = item da trilha, os outros ficam do lado dele */
+const FILEIRAS = [
+  { slugs: ['dia-1', 'dia-2', 'dia-3', 'dia-4', 'dia-5'], rot: 'Dias criativos' },
+  { slugs: ['adao', 'eva'], rot: 'Criados no 6º dia' },
+];
+/* Adão e Eva aparecem de novo, como pais de Abel, Sete e Caim (toque leva ao original) */
+const REPETE = { antes: 'abel', slugs: ['eva', 'adao'], rot: 'Pais de' };
+const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram uma pilha */
+/* itens que moram na coluna de um irmão sem serem filhos dele nos dados */
+const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim' };
+/* itens que aparecem na parte anterior (para ficarem na coluna certa) */
+const MOVER_PARA_ANTERIOR = ['egito'];
+for (const slug of MOVER_PARA_ANTERIOR) {
+  const i = secoes.findIndex(x => x.nos.some(n => n.slug === slug));
+  if (i > 0) { const n = secoes[i].nos.find(o => o.slug === slug); secoes[i].nos = secoes[i].nos.filter(o => o !== n); secoes[i - 1].nos.push(n); }
+}
+
+/* Mapa dos filhos de Noé: uma coluna (raia) por descendente, e a altura de cada item segue o ano (a cronologia manda) */
+const MAPA = {
+  pais: [{ slug: 'jafe', x: 1 }, { slug: 'sem', x: 3 }, { slug: 'ca', x: 5.5 }],
+  filhos: { jafe: ['java', 'madai'], sem: ['assur', 'arpaxade'], ca: ['cuxe', 'mizraim'] },
+  raias: [['java', 'gregos'], ['madai'], ['assur', 'assiria', 'ninrode-constroi-ninive'], ['arpaxade', 'sela', 'eber', 'pelegue', 'reu', 'serugue', 'naor', 'tera'], ['cuxe', 'ninrode', 'babel'], ['babilonia'], ['mizraim', 'egito']],
+  /* itens da mesma linha ficam na mesma altura (média das datas) */
+  linhas: [['java', 'madai', 'assur', 'arpaxade', 'cuxe', 'mizraim'], ['assiria', 'eber', 'ninrode'], ['ninrode-constroi-ninive', 'pelegue', 'babel', 'babilonia']],
+  N: 7,
+  rotulos: { 'ninrode-constroi-ninive': 'Nínive' },
+  nota: { raia: 1, texto: 'Medos, bem mais à frente: por volta de 900 AEC' },
+  K: 3.2, ANO0: 2368, Y0: 140, NODE: 40, ITEM: 62,
+};
+const MAPA_SLUGS = new Set([...MAPA.pais.map(p => p.slug), ...MAPA.raias.flat()]);
+function montarMapa(nos) {
+  const { K, ANO0, Y0, NODE, ITEM } = MAPA;
+  const por = new Map(nos.map(n => [n.slug, n]));
+  const yAno = slug => Y0 + (ANO0 + m.porSlug.get(slug).pos) * K; /* pos é negativo (AEC) */
+  const itens = [], y = {}, cx = {}, N = MAPA.N;
+  MAPA.pais.forEach(p => { if (por.has(p.slug)) { y[p.slug] = 0; cx[p.slug] = p.x; itens.push({ n: por.get(p.slug), x: p.x, y: 0, pai: true, t: por.get(p.slug).t }); } });
+  MAPA.raias.forEach((r, i) => r.forEach(sl => { if (por.has(sl)) { y[sl] = Math.round(yAno(sl)); cx[sl] = i + 0.5; itens.push({ n: por.get(sl), x: i + 0.5, y: y[sl], saida: sl === 'tera', t: MAPA.rotulos[sl] || por.get(sl).t }); } }));
+  MAPA.linhas.forEach(l => {
+    const v = l.filter(sl => y[sl] != null); if (!v.length) return;
+    const yy = Math.round(v.reduce((a, sl) => a + y[sl], 0) / v.length);
+    v.forEach(sl => { y[sl] = yy; itens.find(i => i.n.slug === sl).y = yy; });
+  });
+  MAPA.raias.forEach(r => { /* nada de itens colados na mesma raia */
+    const l = r.filter(sl => y[sl] != null).sort((p, q) => y[p] - y[q]);
+    for (let k = 1; k < l.length; k++) if (y[l[k]] < y[l[k - 1]] + ITEM + 10) { y[l[k]] = y[l[k - 1]] + ITEM + 10; itens.find(i => i.n.slug === l[k]).y = y[l[k]]; }
+  });
+  const baixo = Math.max(...itens.map(i => i.y));
+  const H = baixo + ITEM + 24;
+  const ps = [], pa = [], pb = []; const L = (x1, y1, x2, y2, al = ps) => al.push(`M${x1} ${y1}L${x2} ${y2}`);
+  /* raias: pontilhado entre um item e o seguinte */
+  MAPA.raias.forEach((r, i) => {
+    const l = r.filter(sl => y[sl] != null).sort((a, b) => y[a] - y[b]);
+    for (let k = 0; k < l.length - 1; k++) if (y[l[k + 1]] - (y[l[k]] + ITEM) > 6) L(i + 0.5, y[l[k]] + ITEM, i + 0.5, y[l[k + 1]] - 4);
+  });
+  const notaY = H - 58;
+  const ult = (MAPA.raias[MAPA.nota.raia] || []).filter(sl => y[sl] != null).map(sl => y[sl]);
+  if (ult.length) L(MAPA.nota.raia + 0.5, Math.max(...ult) + ITEM, MAPA.nota.raia + 0.5, notaY - 4);
+  /* pais -> filhos (chaves) */
+  const RAIL = 100;
+  MAPA.pais.forEach(p => {
+    const fs = (MAPA.filhos[p.slug] || []).filter(sl => y[sl] != null);
+    if (!fs.length) return;
+    L(p.x, NODE + 22, p.x, RAIL);
+    L(Math.min(...fs.map(sl => cx[sl])), RAIL, Math.max(...fs.map(sl => cx[sl])), RAIL);
+    fs.forEach(sl => L(cx[sl], RAIL, cx[sl], y[sl] - 4));
+  });
+  /* Ninrode invadiu a Assíria e construiu Nínive */
+  if (y.ninrode != null && y.assiria != null && y['ninrode-constroi-ninive'] != null) {
+    const meio = Math.round((y.eber + ITEM + y.pelegue) / 2);
+    const yA = y.assiria + 18.5, yV = y['ninrode-constroi-ninive'] + 18.5, yS = y.ninrode + 58;
+    pa.push(`M4.3 ${yS}L4.3 ${meio}L3 ${meio}`);
+    L(3, yA, 3, yV, pa); L(3, yA, 2.9, yA, pa); L(3, yV, 2.9, yV, pa);
+  }
+  /* Babel -> Babilônia */
+  if (y.babel != null && y.babilonia != null) L(4.9, y.babel + 18.5, 5.1, y.babilonia + 18.5, pb);
+  /* Terá -> Abraão (continua na parte seguinte) */
+  /* marcas de ano na lateral */
+  const marcas = []; for (let a = 2350; a >= 2000; a -= 50) marcas.push({ ano: a, y: Math.round(Y0 + (ANO0 - a) * K) });
+  return { mapa: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos: itens.map(i => i.n), itens, h: H, N, d: ps.join(''), da: pa.join(''), db: pb.join(''), marcas, nota: MAPA.nota.texto, notaX: MAPA.nota.raia, notaY, desc: {} };
+}
+
+/* Cenas (partes 1 a 3): linhas com posição fixa numa grade de 7 colunas, seguindo o desenho do Matheus.
+   [slug, coluna]  ·  '~slug' = repetição (toque leva ao original)  ·  { pilha } = pilha que abre segurando */
+const CENAS = [
+  { N: 7, ent: ['no-principio'], saida: '~dia-7',
+    linhas: [
+      [['no-principio', 3]],
+      [['dia-1', 0], ['dia-2', 1], ['dia-3', 2], ['dia-4', 3], ['dia-5', 4], ['dia-6', 5], ['dia-7', 6]],
+      [['~dia-6', 3]],
+      [['adao', 2.5], ['eva', 3.5]],
+      [['~dia-7', 3]],
+    ],
+    ligas: [['v', 'no-principio', 'dia-4'], ['l', 'dia-6', '~dia-6'], ['leque', '~dia-6', ['adao', 'eva']], ['l', 'dia-7', '~dia-7']] },
+  { N: 7, ent: ['promessa-edenica'], saida: 'expulsao-do-paraiso',
+    linhas: [[['pecado-original', 1.5], ['promessa-edenica', 3], ['expulsao-do-paraiso', 4.5]]],
+    ligas: [['h', 'pecado-original', 'promessa-edenica'], ['h', 'promessa-edenica', 'expulsao-do-paraiso']] },
+  { N: 7, ent: ['~adao', '~eva'], saida: 'construcao-da-arca',
+    linhas: [
+      [['~adao', 2.5], ['~eva', 3.5]],
+      [['abel', 1], ['sete', 3], ['caim', 5]],
+      [
+        { pilha: 'sete-desc', lane: 3, nome: 'Descendência de Sete', itens: ['enos', 'quena', 'maalalel', 'jarede', 'enoque', 'matusalem', 'lameque-pai-de-noe'] },
+        { pilha: 'caim-desc', lane: 5, nome: 'Descendência de Caim', itens: ['enoque-filho-de-caim', 'irade', 'meujael', 'metusael', 'lameque-descendente-de-caim'], grade: { apos: 'lameque-descendente-de-caim', itens: ['jabal', 'jubal', 'naama', 'tubal-caim'] } },
+      ],
+      [['enoque-e-levado', 1.5], ['morte-de-adao', 3]],
+      [['anjos-desobedientes', 1]],
+      [['nefilins', 2], ['noe', 3]],
+      [['prazo-de-120-anos', 1.5], ['construcao-da-arca', 3]],
+    ],
+    ligas: [['leque', ['~adao', '~eva'], ['abel', 'sete', 'caim']], ['v', 'sete', 'sete-desc'], ['v', 'caim', 'caim-desc'], ['v', 'sete-desc', 'morte-de-adao'],
+      ['leque', 'lameque-descendente-de-caim', ['jabal', 'jubal', 'naama', 'tubal-caim']],
+      ['v', 'anjos-desobedientes', 'nefilins'], ['h', 'nefilins', 'noe'], ['v', 'morte-de-adao', 'noe'], ['v', 'noe', 'construcao-da-arca'], ['h', 'prazo-de-120-anos', 'construcao-da-arca']] },
+];
+const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
+
+function montarCena(sp) {
+  const get = k => { const r = k.startsWith('~'); const o = todosNos.get(r ? k.slice(1) : k); if (!o) { console.warn('cena: falta', k); return null; } const t = ROT[o.slug] || o.t; return r ? { ...o, t, ref: o.slug, slug: o.slug + '~r', ano: null, lacuna: null } : { ...o, t, ano: null, lacuna: null }; };
+  const ROT = { adao: 'Adão', eva: 'Eva' };
+  let total = 0;
+  const linhas = sp.linhas.map(f => f.map(sl => {
+    if (Array.isArray(sl)) { const n = get(sl[0]); if (!n) return null; if (sl[0] === sp.saida) n.saida = true; total++; return { c: Math.round(sl[1] * 2) + 1, n }; }
+    const ds = sl.itens.map(get).filter(Boolean); total += ds.length;
+    const gr = sl.grade ? { apos: sl.grade.apos, nos: sl.grade.itens.map(get).filter(Boolean) } : null; if (gr) total += gr.nos.length;
+    return { c: Math.round(sl.lane * 2) + 1, pilha: ds, nome: sl.nome, id: sl.pilha, grade: gr };
+  }).filter(Boolean));
+  linhas.forEach(f => f.forEach(x => { if (x.n && x.n.slug === sp.saida) x.n.saida = true; }));
+  return { cena: true, N: sp.N, ent: sp.ent, linhas, ligas: sp.ligas, total, rotFixo: '', nos: [], desc: {} };
+}
+secoes.forEach((s, si_) => { if (CENAS[si_]) { const c = montarCena(CENAS[si_]); s.blocos = [c]; s.total = c.total; } });
+for (const s of secoes) {
+  if (s.blocos) continue;
+  const blocos = [], usados = new Set();
+  for (const n of s.nos) {
+    if (usados.has(n.slug)) continue;
+    if (MAPA_SLUGS.has(n.slug)) {
+      const nos = s.nos.filter(o => MAPA_SLUGS.has(o.slug));
+      nos.forEach(o => usados.add(o.slug));
+      blocos.push(montarMapa(nos));
+      continue;
+    }
+    if (n.slug === REPETE.antes) {
+      const rs = REPETE.slugs.map(k => todosNos.get(k)).filter(Boolean).map(o => ({ ...o, ref: o.slug, slug: o.slug + '~r', ano: null, lacuna: null }));
+      blocos.push({ repete: true, rotFixo: REPETE.rot, nos: rs, desc: {} });
+    }
+    const fx = FILEIRAS.find(g => g.slugs.includes(n.slug));
+    if (fx) {
+      const nos = fx.slugs.map(k => s.nos.find(o => o.slug === k)).filter(Boolean);
+      nos.forEach(o => usados.add(o.slug));
+      const ref = fx.centro ? nos.find(o => o.slug === fx.centro) : nos[0];
+      blocos.push({ fixo: true, lado: !!fx.centro, centroSlug: fx.centro, ref, rotFixo: fx.rot || '', anoNum: ref.anoNum, nos, desc: {} });
+      continue;
+    }
+    const bl = blocos[blocos.length - 1];
+    const irmao = n.pais && bl && bl.irmaos && n.pais === bl.pais;
+    const mesmoAno = !n.pais && bl && bl.mesmoAno && n.anoNum === bl.anoNum;
+    if (irmao || mesmoAno) bl.nos.push(n);
+    else blocos.push({ pais: n.pais, txt: n.paisTxt, anoNum: n.anoNum, irmaos: !!n.pais, mesmoAno: !n.pais && n.anoNum != null, nos: [n], desc: {} });
+  }
+  /* descendentes saem do fluxo principal e vão para a coluna do irmão */
+  const dono = new Map(); // slug -> slug do irmão (coluna)
+  const multi = new Map();
+  for (const bl of blocos) if ((bl.irmaos || bl.mesmoAno) && bl.nos.length > 1) {
+    bl.nos.sort((a, b) => ordemDe(a.slug) - ordemDe(b.slug));
+    if (bl.irmaos) for (const n of bl.nos) multi.set(n.slug, bl);
+  }
+  for (const n of s.nos) {
+    const d = EXTRA_COLUNA[n.slug] && dono.has(EXTRA_COLUNA[n.slug]) ? dono.get(EXTRA_COLUNA[n.slug]) : (n.imp === 3 && n.pessoa ? dono.get(n.paiSlug) : null);
+    if (d) { dono.set(n.slug, d); n.coluna = d; }
+    else if (multi.has(n.slug)) { dono.set(n.slug, n.slug); multi.get(n.slug).desc[n.slug] = []; }
+  }
+  for (const bl of blocos) for (const k of Object.keys(bl.desc)) bl.desc[k] = s.nos.filter(n => n.coluna === k);
+  s.blocos = blocos.filter(bl => !bl.nos.every(n => n.coluna));
+  /* itens soltos de importância 3, em sequência, viram uma pilha */
+  const saida = []; let corrida = [];
+  const solta = () => { if (corrida.length >= MIN_EVENTOS) saida.push({ pilhaEv: true, nos: corrida.map(b => b.nos[0]), desc: {} }); else saida.push(...corrida); corrida = []; };
+  for (const bl of s.blocos) { const n = bl.nos[0]; if (bl.nos.length === 1 && n.imp === 3 && !n.pessoa) corrida.push(bl); else { solta(); saida.push(bl); } }
+  solta();
+  s.blocos = saida;
+  /* item sozinho logo antes de uma fileira fica no centro */
+  s.blocos.forEach((bl, i) => { if (bl.nos.length === 1 && !bl.pilhaEv && s.blocos[i + 1]?.nos.length > 1) bl.centro = true; });
+  for (const bl of s.blocos) bl.rot = bl.rotFixo != null && (bl.rotFixo || bl.fixo || bl.repete) ? bl.rotFixo : bl.irmaos ? bl.txt : bl.mesmoAno ? `Em ${fmtAno(bl.anoNum)}` : '';
+}
+if (false) for (const s of secoes) console.log('SEC', s.nome, s.blocos.map(b => b.nos.length > 1 ? '[' + b.nos.map(n => n.slug + (b.desc[n.slug]?.length ? '+' + b.desc[n.slug].length : '')).join(',') + ']' : b.nos[0].slug + ':' + b.nos[0].imp + (b.nos[0].pessoa ? 'p' : '')).join(' '));
+const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
+/* relacionados (nos dois sentidos) e dados curtos de cada um, inclusive dos que estão fora da trilha */
+const naTrilha = new Set(Object.keys(dados));
+const rel = {};
+for (const l of m.ligacoes) {
+  if (naTrilha.has(l.de)) (rel[l.de] ||= new Set()).add(l.para);
+  if (naTrilha.has(l.para)) (rel[l.para] ||= new Set()).add(l.de);
+}
+const curtos = {};
+for (const lista of Object.values(rel)) for (const o of lista) {
+  const it = m.porSlug.get(o); if (!it || curtos[o]) continue;
+  curtos[o] = { t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), e: estilo(it), p: it.pos ?? null, a: it.pos != null && temAno(it), trilha: naTrilha.has(o) };
+}
+for (const k of naTrilha) { const it = m.porSlug.get(k); dados[k].p = it.pos; dados[k].a = temAno(it); }
+const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entries(rel).map(([k, v]) => [k, [...v]])), curtos }).replace(/</g, '\\u003c');
 ---
-<Base titulo="Linha do tempo bíblica" ativo="linha" classe="pg-linha">
-  <div slot="barra" class="barra">
-    <select id="eras" aria-label="Ir para uma era"><option value="">Ir para…</option></select>
-    <div class="filtros" id="filtros"></div>
-  </div>
-  <div class="wrap"><div id="canvas"><div id="lanes"></div></div></div>
-  <div class="mira" aria-hidden="true"></div>
-  <aside class="regua" aria-label="Régua de anos">
-    <div class="rtrilho"></div>
-    <div id="rTicks"></div>
-    <div class="rcentro" id="rCentro"><div class="rera" id="rEra"></div><div class="rano" id="rAno" aria-live="polite"></div><div class="rev" id="rEv"></div></div>
-    <div class="rzoom"><button id="zMais" aria-label="Mais zoom">+</button><button class="rnivel" id="zNivel" title="Nível de detalhe (toque para trocar). Zoom: pinça, Ctrl + roda do mouse ou + e −"></button><button id="zMenos" aria-label="Menos zoom">−</button></div>
-  </aside>
-  <div class="veil" id="veil"></div>
-  <section class="sheet" id="sheet" role="dialog">
-    <button class="close" id="close" aria-label="Fechar">×</button>
-    <div class="top"><div class="circ" id="sIcon"></div><div><h2 id="sTitle"></h2><div class="meta" id="sDate"></div></div></div>
-    <div id="sText"></div><div class="ref" id="sRef"></div><div id="sRel"></div>
+<Base titulo="Linha do tempo bíblica" ativo="trilha" classe="pg-trilha">
+  <main class="trilha">
+    {secoes.map((s, si) => (
+      <section class={`secao ${s.cor}`}>
+        <header class="faixa-secao" role="button" tabindex="0" aria-expanded="true">
+          <div><small>{s.parte} · {s.total ?? s.nos.length} itens</small><strong>{s.nome}</strong></div>
+          <span class="seta" aria-hidden="true"></span>
+          <span class="emb" set:html={`<svg viewBox="0 0 100 100" style="border-radius:50%">${ic(s.emblema)}</svg>`}></span>
+        </header>
+        <div class="recolhe"><div class="miolo"><div class="caminho">
+          {s.blocos.map((bl, i) => {
+            const n = bl.nos[0] || {};
+            const passo = (n, ano) => (
+              <div class={`passo${n.saida ? ' saida' : ''}`} data-k={n.slug} style={`--x:${bl.nos.length > 1 || bl.centro ? 0 : n.x}px`}>
+                {ano && n.ano && <span class="ano">{n.ano}</span>}
+                {n.slug === 'no-principio' && <span class="balao">COMEÇAR</span>}
+                <button class={`no ${n.estilo} i${n.imp}${n.ref ? ' repete' : ''}`} data-id={n.ref ? undefined : n.slug} data-ref={n.ref} aria-label={n.t}>
+                  <span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${n.ic}</svg>`}></span>
+                </button>
+                <span class="rotulo">{n.t}{n.d && <em>{n.d}</em>}</span>
+              </div>
+            );
+            const pilha = (ds, nome, extra, op) => (
+              <div class={`pilha ${extra || ''}`} data-k={op?.id} style={`--cc:var(--${ds[0].estilo});--cc2:var(--${ds[0].estilo}2)`}>
+                <button class="pilha-btn" aria-expanded="false">
+                  <span class="cartas"><i></i><i></i><span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${ds[0].ic}</svg>`}></span><span class="anel"></span>{op && <b class="cont">{ds.length}</b>}</span>
+                  <span class="rotulo">{op ? op.nome : `${ds.length} ${nome}`}<em class="dica">{ds[0].anoNum != null ? `${fmtAno(ds[0].anoNum)} … ${fmtAno(ds[ds.length - 1].anoNum ?? ds[0].anoNum)}` : `${ds[0].t} … ${ds[ds.length - 1].t}`}</em></span>
+                </button>
+                <div class="pilha-corpo"><div class="pilha-int">{ds.map(d => <>{passo(d, false)}{op?.grade && op.grade.apos === d.slug && <div class="grade">{op.grade.nos.map(g => passo(g, false))}</div>}</>)}</div></div>
+              </div>
+            );
+            return (
+              <>
+                {(bl.ref || n).lacuna && <div class="lacuna"><span>{(bl.ref || n).lacuna}</span></div>}
+                {bl.cena ? (
+                  <div class="cena" data-ent={bl.ent.join(',')} data-ligas={JSON.stringify(bl.ligas)} style={`--n2:${bl.N * 2}`}>
+                    {bl.linhas.map(f => (
+                      <div class="cena-fila">
+                        {f.map(x => <div class="cena-slot" style={`--c:${x.c}`}>{x.pilha ? pilha(x.pilha, '', 'cp', x) : passo(x.n, false)}</div>)}
+                      </div>
+                    ))}
+                  </div>
+                ) : bl.mapa ? (
+                  <div class="mapa" style={`--h:${bl.h}px;--n:${bl.N}`}>
+                    {bl.marcas.map(t => <span class="reg" style={`top:${t.y}px`}>{t.ano}</span>)}
+                    <div class="mapa-int" style={`height:${bl.h}px`}>
+                      <svg class="mapa-svg" viewBox={`0 0 ${bl.N} ${bl.h}`} preserveAspectRatio="none" aria-hidden="true"><path d={bl.d}></path><path class="alt1" d={bl.da}></path><path class="alt2" d={bl.db}></path></svg>
+                      {bl.itens.map(it => (
+                        <div class={`passo mp${it.pai ? ' pai' : ''}${it.saida ? ' saida' : ''}`} style={`--cx:${it.x};top:${it.y}px;--x:0px`}>
+                          <button class={`no ${it.n.estilo} i${it.n.imp}`} data-id={it.n.slug} aria-label={it.n.t}>
+                            <span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${it.n.ic}</svg>`}></span>
+                          </button>
+                          <span class="rotulo">{it.t}</span>
+                        </div>
+                      ))}
+                      <div class="nota-mapa" style={`top:${bl.notaY}px;left:calc(${bl.notaX} / ${bl.N} * 100%)`}>{bl.nota}</div>
+                    </div>
+                  </div>
+                ) : bl.pilhaEv ? <div class="evpilha">{pilha(bl.nos, 'itens', 'solta')}</div> : bl.nos.length > 1 ? (
+                  <div class="irmaos">
+                    {(bl.ref || n).ano && <span class="ano">{(bl.ref || n).ano}</span>}
+                    {bl.rot && <span class="irmaos-rot">{bl.rot}<b>{bl.nos.length}</b></span>}
+                    <div class="fileira">{(bl.lado ? [...bl.nos, ...Array(Math.max(0, 3 - bl.nos.length)).fill(null)] : bl.nos).map(m => {
+                      if (!m) return <div class="coluna vazia" aria-hidden="true"></div>;
+                      const ds = bl.desc[m.slug] || [];
+                      return (
+                        <div class={`coluna${bl.centroSlug === m.slug ? ' centro' : ''}`}>
+                          {passo(m, false)}
+                          {ds.length >= MIN_PILHA ? (
+                            pilha(ds, 'descendentes')
+                          ) : ds.length > 0 && <div class="desc">{ds.map(d => passo(d, false))}</div>}
+                        </div>
+                      );
+                    })}</div>
+                  </div>
+                ) : passo(n, true)}
+              </>
+            );
+          })}
+        </div></div></div>
+      </section>
+    ))}
+    <p class="fim">Fim da trilha · Novo Mundo</p>
+  </main>
+
+  <div class="t-veu" id="veu"></div>
+  <section class="t-folha" id="folha" role="dialog" aria-modal="true">
+    <div class="pega"></div>
+    <div class="t-topo"><span class="no mini" id="fIc"></span><div><h2 id="fTit"></h2><div class="t-data" id="fData"></div></div></div>
+    <div class="t-texto" id="fTxt"></div>
+    <div class="t-ref" id="fRef"></div>
   </section>
-  <script type="application/json" id="dados" set:html={json}></script>
-  <script is:inline define:vars={{ BASE }}>document.body.dataset.base = BASE;</script>
-  <script is:inline src={`${BASE}linha.js?v=${VERSAO}`}></script>
+
+  <script type="application/json" id="tdados" set:html={json}></script>
+  <script is:inline define:vars={{ BASE }}>
+    (function () {
+      var TODOS = JSON.parse(document.getElementById('tdados').textContent), D = TODOS.itens, REL = TODOS.rel, C = TODOS.curtos;
+      var trilha = document.querySelector('.trilha'), folha = document.getElementById('folha'), veu = document.getElementById('veu');
+      var reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var esc = function (t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var ativo = null;
+      function abrir(id) {
+        var n = D[id]; if (!n) return;
+        var f = document.getElementById('fIc'); f.className = 'no mini ' + n.e; f.innerHTML = '<span class="face"><svg viewBox="0 0 100 100">' + n.ic + '</svg></span>';
+        document.getElementById('fTit').textContent = n.t;
+        document.getElementById('fData').textContent = n.d;
+        document.getElementById('fTxt').innerHTML = n.html;
+        document.getElementById('fRef').textContent = n.refs;
+        folha.classList.add('on'); veu.classList.add('on');
+      }
+      function fechar() { folha.classList.remove('on'); veu.classList.remove('on'); }
+      var noDe = function (id) { return trilha.querySelector('.no[data-id="' + CSS.escape(id) + '"]'); };
+      function naTela(id) {
+        var b = noDe(id); if (!b || b.closest('.secao.fechada') || b.closest('.pilha:not(.aberta)')) return false; var r = b.getBoundingClientRect();
+        return r.top > 150 && r.bottom < innerHeight - 20 && r.left > 0 && r.right < innerWidth;
+      }
+      /* leva até um item da trilha (abre a parte/pilha se estiver fechada); false se ele não está na trilha */
+      function irAo(o) {
+        var x = noDe(o); if (!x) return false;
+        var sec = x.closest('.secao.fechada'); if (sec) alternar(sec, false);
+        var pil = x.closest('.pilha:not(.aberta)'); if (pil) abrirPilha(pil, true);
+        x.closest('.passo').classList.add('visto');
+        setTimeout(function () { x.scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center', inline: 'center' }); }, sec ? 480 : 0);
+        setTimeout(function () { x.classList.remove('pulo'); void x.offsetWidth; x.classList.add('pulo'); }, sec ? 900 : 450);
+        return true;
+      }
+      var tRecolhe;
+      function limpar() {
+        var camadas = trilha.querySelectorAll('.t-fantasmas:not(.saindo)');
+        if (ativo && camadas.length) {
+          /* o resto da trilha só volta depois que os relacionados entram de novo no item */
+          var noAtivo = noDe(ativo);
+          trilha.classList.add('recolhendo'); clearTimeout(tRecolhe);
+          if (noAtivo) noAtivo.closest('.passo').classList.add('volta');
+          tRecolhe = setTimeout(function () {
+            trilha.classList.remove('recolhendo');
+            trilha.querySelectorAll('.passo.volta').forEach(function (p) { p.classList.remove('volta'); });
+            if (noAtivo) { noAtivo.classList.remove('pulo'); void noAtivo.offsetWidth; noAtivo.classList.add('pulo'); }
+          }, 330);
+        }
+        ativo = null; trilha.classList.remove('realce');
+        trilha.querySelectorAll('.passo.foco,.passo.viz').forEach(function (p) { p.classList.remove('foco', 'viz'); });
+        trilha.querySelectorAll('.t-fantasmas:not(.saindo)').forEach(function (c) { c.classList.add('saindo'); c.classList.remove('on'); setTimeout(function () { c.remove(); }, 520); });
+      }
+      /* toque 1: destaca o item e faz os relacionados surgirem em volta; toque 2 (ou "Detalhes"): abre a folha */
+      function focar(id) {
+        var rel = (REL[id] || []).filter(function (o) { return C[o]; });
+        var fora = rel.filter(function (o) { return !(C[o].trilha && naTela(o)); });
+        if (!fora.length) { limpar(); abrir(id); return; }
+        limpar(); ativo = id;
+        var b = noDe(id), passo = b.closest('.passo');
+        trilha.classList.add('realce'); passo.classList.add('foco');
+        rel.forEach(function (o) { var x = noDe(o); if (x) x.closest('.passo').classList.add('viz'); });
+        /* deixa espaço em volta: o item vai para perto do meio da tela */
+        var p0 = D[id].p, cima = [], baixo = [];
+        fora.forEach(function (o) { (C[o].p != null && C[o].p < p0 ? cima : baixo).push(o); });
+        var lin = function (n) { return Math.ceil(n / 3); };
+        var yTela = cima.length ? 120 + lin(cima.length) * 114 + 50 : 230;
+        yTela = Math.max(170, Math.min(yTela, innerHeight - lin(baixo.length) * 114 - 120));
+        scrollTo({ top: b.getBoundingClientRect().top + b.offsetHeight / 2 + scrollY - yTela, behavior: reduzir ? 'auto' : 'smooth' });
+        var base = trilha.getBoundingClientRect(), r = b.getBoundingClientRect();
+        var cx = r.left + r.width / 2 - base.left, cy = r.top + r.height / 2 - base.top;
+        var camada = document.createElement('div'); camada.className = 't-fantasmas';
+        var fios = [], html = [];
+        var largura = trilha.clientWidth, POR_LINHA = 3, PASSO_X = Math.min(124, (largura - 40) / 3);
+        [[cima, -1], [baixo, 1]].forEach(function (par) {
+          var lista = par[0], dir = par[1];
+          lista.forEach(function (o, i) {
+            var linha = Math.floor(i / POR_LINHA), col = i % POR_LINHA, naLinha = Math.min(POR_LINHA, lista.length - linha * POR_LINHA);
+            var x = largura / 2 + (col - (naLinha - 1) / 2) * PASSO_X;
+            var y = cy + dir * (dir < 0 ? 150 : 175) + dir * linha * 114;
+            var n = C[o], dist = '';
+            if (n.a && D[id].a) { var a = Math.round(Math.abs(n.p - p0)); dist = a ? a.toLocaleString('pt-BR') + (a === 1 ? ' ano ' : ' anos ') + (n.p < p0 ? 'antes' : 'depois') : 'mesmo ano'; }
+            var y0 = cy + dir * 44;
+            fios.push('<path d="M' + cx + ' ' + y0 + 'C' + cx + ' ' + (y0 + dir * 50) + ',' + x + ' ' + (y - dir * 70) + ',' + x + ' ' + (y - dir * 30) + '" pathLength="1"/>');
+            html.push('<button class="t-fantasma" data-id="' + o + '" style="left:' + x + 'px;top:' + y + 'px;--dx:' + (cx - x) + 'px;--dy:' + (cy - y) + 'px;--atraso:' + (i * 55) + 'ms;--volta:' + ((lista.length - 1 - i) * 28) + 'ms">' +
+              '<span class="no ' + n.e + '"><span class="face"><svg viewBox="0 0 100 100">' + n.ic + '</svg></span></span>' +
+              '<span class="t-frotulo">' + (dir < 0 ? '↑ ' : '↓ ') + esc(n.t) + '<em>' + esc(dist || n.d) + '</em></span></button>');
+          });
+        });
+        camada.innerHTML = '<svg class="t-fios">' + fios.join('') + '</svg>' + html.join('') +
+          '<button class="t-detalhes" style="left:' + cx + 'px;top:' + (cy + 54) + 'px">Detalhes ›</button>';
+        trilha.appendChild(camada);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { camada.classList.add('on'); }); });
+        camada.querySelector('.t-detalhes').onclick = function (e) { e.stopPropagation(); var a = ativo; limpar(); abrir(a); };
+        camada.querySelectorAll('.t-fantasma').forEach(function (g) {
+          g.onclick = function (e) {
+            e.stopPropagation(); var o = g.dataset.id; limpar();
+            irAo(o);
+          };
+        });
+      }
+      /* ligações gráficas entre os grupos (pontilhadas, desenhadas por cima do layout já pronto) */
+      var NS = 'http://www.w3.org/2000/svg';
+      function pos(el, raiz) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== raiz) { var op = e.offsetParent; x += e.offsetLeft; y += e.offsetTop; if (op && op !== raiz) { x -= op.scrollLeft; y -= op.scrollTop; } e = op; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function visivel(el) { return !el.closest('.pilha:not(.aberta) .pilha-corpo'); }
+      function achar(bl, k) { if (k.charAt(0) === '~') k = k.slice(1) + '~r'; return bl.querySelector('[data-k="' + k + '"]'); }
+      /* âncoras de um item (ou pilha) numa cena */
+      function ancora(bl, k, raiz) {
+        var el = achar(bl, k); if (!el || !visivel(el)) return null;
+        if (el.classList.contains('pilha')) {
+          var b = pos(el.querySelector('.pilha-btn'), raiz), rs = [].filter.call(el.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz);
+          return { cx: b.x + b.w / 2, top: b.y - 2, base: u.y + u.h + 4, l: b.x + b.w / 2 - 22, r: b.x + b.w / 2 + 22, cy: b.y + 20 };
+        }
+        var n = pos(el.querySelector('.no'), raiz), r = pos(el.querySelector('.rotulo'), raiz);
+        return { cx: n.x + n.w / 2, top: n.y - 4, base: r.y + r.h + 4, l: n.x - 3, r: n.x + n.w + 3, cy: n.y + n.h / 2 };
+      }
+      function f1(v) { return v.toFixed(1); }
+      function ligasCena(bl, raiz, curva) {
+        var d = '', L; try { L = JSON.parse(bl.dataset.ligas || '[]'); } catch (e) { return ''; }
+        L.forEach(function (g) {
+          var t = g[0], A = g[1], B = g[2];
+          if (t === 'leque') {
+            var fo = [].concat(A).map(function (k) { return ancora(bl, k, raiz); }).filter(Boolean); if (!fo.length) return;
+            var o = { x: fo.reduce(function (s, a) { return s + a.cx; }, 0) / fo.length, y: Math.max.apply(null, fo.map(function (a) { return a.base; })) };
+            [].concat(B).forEach(function (k) { var b = ancora(bl, k, raiz); if (b) d += curva(o, { x: b.cx, y: b.top }); });
+            return;
+          }
+          var a = ancora(bl, A, raiz), b = ancora(bl, B, raiz); if (!a || !b) return;
+          if (t === 'v') d += curva({ x: a.cx, y: a.base }, { x: b.cx, y: b.top });
+          else if (t === 'h') { var e = a.cx < b.cx ? [a, b] : [b, a]; if (e[1].l - e[0].r > 4) d += 'M' + f1(e[0].r) + ' ' + f1(e[0].cy) + 'L' + f1(e[1].l) + ' ' + f1(e[1].cy); }
+          else if (t === 'l') {
+            var esq = b.cx < a.cx, x2 = esq ? b.r : b.l, k = esq ? 70 : -70;
+            d += 'M' + f1(a.cx) + ' ' + f1(a.base) + 'C' + f1(a.cx) + ' ' + f1(a.base + 70) + ' ' + f1(x2 - k) + ' ' + f1(b.cy) + ' ' + f1(x2) + ' ' + f1(b.cy);
+          }
+        });
+        return d;
+      }
+      function pontas(bl, raiz) {
+        var ini = [], fim = [], interno = [], origem = null;
+        if (bl.classList.contains('passo')) {
+          var no = bl.querySelector('.no'), r = bl.querySelector('.rotulo'), a = pos(no, raiz), b = pos(r, raiz);
+          fim.push({ x: a.x + a.w / 2, y: a.y - 4 }); ini.push({ x: a.x + a.w / 2, y: b.y + b.h + 4 });
+        } else if (bl.classList.contains('cena')) {
+          var ks = (bl.dataset.ent || '').split(',').filter(Boolean), sx = 0, sy = 1e9, nk = 0;
+          ks.forEach(function (k) { var e = achar(bl, k); if (!e) return; var a = pos(e.querySelector('.no'), raiz); sx += a.x + a.w / 2; sy = Math.min(sy, a.y - 4); nk++; });
+          if (nk) fim.push({ x: sx / nk, y: sy });
+        } else if (bl.classList.contains('mapa')) {
+          [].forEach.call(bl.querySelectorAll('.mp.pai'), function (p) { var a = pos(p.querySelector('.no'), raiz); fim.push({ x: a.x + a.w / 2, y: a.y - 4 }); });
+        } else if (bl.classList.contains('evpilha')) {
+          var p = bl.querySelector('.pilha'), q = pos(p, raiz), rs = [].filter.call(p.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz);
+          fim.push({ x: q.x + q.w / 2, y: q.y + 2 }); ini.push({ x: q.x + q.w / 2, y: u.y + u.h + 4 });
+        } else {
+          var cols = [].filter.call(bl.querySelectorAll('.coluna'), function (c) { return !c.classList.contains('vazia'); });
+          var base = function (c) { var rs = [].filter.call(c.querySelectorAll('.rotulo'), visivel), u = pos(rs[rs.length - 1], raiz), cc = pos(c, raiz); return { x: cc.x + cc.w / 2, y: u.y + u.h + 4 }; };
+          var topo = function (c) { var f = pos(c.querySelector('.no, .pilha-btn'), raiz), cc = pos(c, raiz); return { x: cc.x + cc.w / 2, y: f.y - 4 }; };
+          var centro = bl.querySelector('.coluna.centro'), pl = bl.querySelector('.irmaos-rot');
+          if (centro) { fim.push(topo(centro)); ini.push(base(centro)); }
+          else {
+            cols.forEach(function (c) { interno.push(topo(c)); });
+            /* a trilha continua pela coluna do meio (a linhagem principal) */
+            (cols.length % 2 ? [cols[(cols.length - 1) / 2]] : cols).forEach(function (c) { ini.push(base(c)); });
+            if (pl) { var pp = pos(pl, raiz); fim.push({ x: pp.x + pp.w / 2, y: pp.y - 3 }); origem = { x: pp.x + pp.w / 2, y: pp.y + pp.h + 3 }; }
+            else fim = interno.slice();
+          }
+        }
+        return { ini: ini, fim: fim, interno: interno, origem: origem };
+      }
+      function ligar(cam) {
+        var svg = cam.querySelector(':scope > .liga');
+        if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'liga'); svg.setAttribute('aria-hidden', 'true'); cam.insertBefore(svg, cam.firstChild); }
+        if (!cam.offsetHeight) return;
+        var blocos = [].filter.call(cam.children, function (c) { return c.classList.contains('passo') || c.classList.contains('irmaos') || c.classList.contains('evpilha') || c.classList.contains('mapa') || c.classList.contains('cena'); });
+        var d = '';
+        function curva(a, b) {
+          var k = Math.max(14, Math.abs(b.y - a.y) / 2);
+          if (b.y - a.y < 6) return '';
+          return 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'C' + a.x.toFixed(1) + ' ' + (a.y + k).toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + (b.y - k).toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1);
+        }
+        blocos.forEach(function (bl) { var q = pontas(bl, cam); if (q.origem) q.interno.forEach(function (t) { d += curva(q.origem, t); }); });
+        blocos.forEach(function (bl) { if (bl.classList.contains('cena')) d += ligasCena(bl, cam, curva); });
+        for (var i = 0; i < blocos.length - 1; i++) {
+          var A = pontas(blocos[i], cam).ini, B = pontas(blocos[i + 1], cam).fim, pares = [];
+          if (A.length === B.length) A.forEach(function (a, k) { pares.push([a, B[k]]); });
+          else if (A.length === 1) B.forEach(function (b) { pares.push([A[0], b]); });
+          else if (B.length === 1) A.forEach(function (a) { pares.push([a, B[0]]); });
+          else A.forEach(function (a) { var b = B.reduce(function (m, c) { return Math.abs(c.x - a.x) < Math.abs(m.x - a.x) ? c : m; }); pares.push([a, b]); });
+          pares.forEach(function (p) { d += curva(p[0], p[1]); });
+        }
+        var todos = [].slice.call(document.querySelectorAll('.caminho')), ia = todos.indexOf(cam);
+        var eu = cam.querySelector('.saida .no');
+        if (eu && ia < todos.length - 1) { var q0 = pos(eu, cam), r0 = pos(eu.parentNode.querySelector('.rotulo'), cam); d += 'M' + f1(q0.x + q0.w / 2) + ' ' + f1(r0.y + r0.h + 4) + 'L' + f1(q0.x + q0.w / 2) + ' ' + cam.offsetHeight; }
+        if (ia > 0 && blocos.length) {
+          var sa = todos[ia - 1].querySelector('.saida .no'), fb = pontas(blocos[0], cam).fim[0];
+          if (sa && fb && todos[ia - 1].offsetHeight) { var q = pos(sa, cam); d += curva({ x: q.x + q.w / 2, y: 0 }, fb); }
+        }
+        svg.setAttribute('width', cam.offsetWidth); svg.setAttribute('height', cam.offsetHeight);
+        svg.innerHTML = '<path d="' + d + '"/>';
+      }
+      var agenda = 0;
+      function religar() { cancelAnimationFrame(agenda); agenda = requestAnimationFrame(function () { document.querySelectorAll('.caminho').forEach(ligar); }); }
+      if (window.ResizeObserver) { var ro = new ResizeObserver(religar); document.querySelectorAll('.caminho').forEach(function (c) { ro.observe(c); }); }
+      addEventListener('resize', religar); addEventListener('load', religar);
+      document.querySelectorAll('.fileira').forEach(function (f) { f.addEventListener('scroll', religar, { passive: true }); });
+      setTimeout(religar, 60); setTimeout(religar, 600);
+
+      /* partes recolhíveis (lembra no aparelho) */
+      var secoes = [].slice.call(trilha.querySelectorAll('.secao')), fechadas = [];
+      try { fechadas = JSON.parse(localStorage.getItem('trilhaFechadas') || '[]'); } catch (e) {}
+      function salvar() { try { localStorage.setItem('trilhaFechadas', JSON.stringify(secoes.map(function (s, i) { return s.classList.contains('fechada') ? i : -1; }).filter(function (i) { return i >= 0; }))); } catch (e) {} }
+      function alternar(sec, fechar) {
+        if (fechar == null) fechar = !sec.classList.contains('fechada');
+        if (ativo) limpar();
+        var topo = sec.getBoundingClientRect().top;
+        sec.classList.add('animando'); clearTimeout(sec._t);
+        sec._t = setTimeout(function () { sec.classList.remove('animando'); }, 480);
+        sec.classList.toggle('fechada', fechar);
+        sec.querySelector('.faixa-secao').setAttribute('aria-expanded', String(!fechar));
+        if (fechar && topo < 0) scrollTo({ top: sec.offsetTop + trilha.offsetTop - 70, behavior: reduzir ? 'auto' : 'smooth' });
+        if (!fechar) sec.querySelectorAll('.passo,.ilustra').forEach(function (p, i) { if (!p.classList.contains('visto')) setTimeout(function () { p.classList.add('visto'); }, 60 + i * 35); });
+        salvar();
+      }
+      secoes.forEach(function (sec, i) {
+        if (fechadas.indexOf(i) >= 0) { sec.classList.add('fechada'); sec.querySelector('.faixa-secao').setAttribute('aria-expanded', 'false'); }
+        var h = sec.querySelector('.faixa-secao');
+        h.addEventListener('click', function (e) { e.stopPropagation(); alternar(sec); });
+        h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(sec); } });
+      });
+      function abrirPilha(p, abrir) {
+        if (abrir == null) abrir = !p.classList.contains('aberta');
+        if (ativo) limpar();
+        p.classList.toggle('aberta', abrir);
+        p.querySelector('.pilha-btn').setAttribute('aria-expanded', String(abrir));
+        if (abrir) p.querySelectorAll('.passo').forEach(function (q, i) { setTimeout(function () { q.classList.add('visto'); }, 80 + i * 45); });
+      }
+      /* pilhas: segurar o dedo abre; segurar de novo fecha */
+      document.querySelectorAll('.pilha-btn').forEach(function (b) {
+        var t = null, seguro = false, p = b.closest('.pilha');
+        function cancelar() { clearTimeout(t); b.classList.remove('segurando'); }
+        b.addEventListener('pointerdown', function (e) {
+          if (e.button) return;
+          seguro = false; b.classList.add('segurando');
+          t = setTimeout(function () { seguro = true; b.classList.remove('segurando'); if (navigator.vibrate) navigator.vibrate(18); abrirPilha(p); }, 420);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, cancelar); });
+        b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (seguro) { seguro = false; return; }
+          p.classList.remove('dica'); void p.offsetWidth; p.classList.add('dica'); /* toque curto: só balança, lembrando de segurar */
+        });
+        b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirPilha(p); } });
+      });
+      document.querySelectorAll('.trilha .no').forEach(function (b) {
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          b.classList.remove('pulo'); void b.offsetWidth; b.classList.add('pulo');
+          if (b.dataset.ref) { limpar(); irAo(b.dataset.ref); return; }
+          var id = b.dataset.id;
+          if (ativo === id) { limpar(); setTimeout(function () { abrir(id); }, 120); return; }
+          setTimeout(function () { focar(id); }, 140);
+        });
+      });
+      document.addEventListener('click', function (e) { if (ativo && !e.target.closest('.t-fantasma,.t-detalhes,.no')) limpar(); });
+      veu.onclick = fechar;
+      addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
+      /* arrastar a folha para baixo fecha */
+      var y0 = null;
+      folha.addEventListener('touchstart', function (e) { if (folha.scrollTop <= 0) y0 = e.touches[0].clientY; }, { passive: true });
+      folha.addEventListener('touchmove', function (e) { if (y0 != null && e.touches[0].clientY - y0 > 70) { y0 = null; fechar(); } }, { passive: true });
+      /* os botões entram com uma animação ao aparecer na tela */
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+      document.querySelectorAll('.passo,.ilustra').forEach(function (p) { io.observe(p); });
+    })();
+  </script>
 </Base>
