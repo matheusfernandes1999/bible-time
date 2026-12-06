@@ -36,7 +36,7 @@ if (atual.length) grupos.push({ ...SECOES[Math.min(si, SECOES.length - 1)], iten
 /* tipo visual de cada botão */
 const estilo = it => it.importancia === 1 ? 'ouro' : it.faixa === 'serp' ? 'vermelho' : /^dia-/.test(it.slug) ? 'roxo' : it.camada === 'pessoas' ? 'verde' : 'azul';
 /* zigue-zague do caminho */
-const ZIG = [0, 44, 72, 44, 0, -44, -72, -44];
+const ZIG = [0]; /* trilha reta */
 /* ano real (os dias criativos não têm ano) */
 const temAno = it => it.pos >= -4026.5 && it.especial !== 'futuro';
 const anoDe = it => (temAno(it) ? Math.round(it.pos) : null);
@@ -78,7 +78,13 @@ const FILEIRAS = [
 const REPETE = { antes: 'abel', slugs: ['eva', 'adao'], rot: 'Pais de' };
 const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram uma pilha */
 /* itens que moram na coluna de um irmão sem serem filhos dele nos dados */
-const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', babel: 'ca', 'ninrode-constroi-ninive': 'ca', gregos: 'jafe' };
+const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim', babel: 'ca', 'ninrode-constroi-ninive': 'ca', gregos: 'jafe', egito: 'ca' };
+/* itens que aparecem na parte anterior (para ficarem na coluna certa) */
+const MOVER_PARA_ANTERIOR = ['egito'];
+for (const slug of MOVER_PARA_ANTERIOR) {
+  const i = secoes.findIndex(x => x.nos.some(n => n.slug === slug));
+  if (i > 0) { const n = secoes[i].nos.find(o => o.slug === slug); secoes[i].nos = secoes[i].nos.filter(o => o !== n); secoes[i - 1].nos.push(n); }
+}
 const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
 for (const s of secoes) {
   const blocos = [], usados = new Set();
