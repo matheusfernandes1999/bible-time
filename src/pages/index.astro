@@ -96,7 +96,7 @@ const MAPA = {
   N: 7,
   rotulos: { 'ninrode-constroi-ninive': 'Nínive' },
   nota: { raia: 1, texto: 'Medos, bem mais à frente: por volta de 900 AEC' },
-  K: 3.2, ANO0: 2368, Y0: 140, NODE: 40, ITEM: 62,
+  K: 3.2, ANO0: 2368, Y0: 140, NODE: 40, ITEM: 68,
 };
 const MAPA_SLUGS = new Set([...MAPA.pais.map(p => p.slug), ...MAPA.raias.flat()]);
 function montarMapa(nos) {
@@ -556,7 +556,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         if (eu && ia < todos.length - 1) { var q0 = pos(eu, cam), r0 = pos(eu.parentNode.querySelector('.rotulo'), cam); d += 'M' + f1(q0.x + q0.w / 2) + ' ' + f1(r0.y + r0.h + 4) + 'L' + f1(q0.x + q0.w / 2) + ' ' + cam.offsetHeight; }
         if (ia > 0 && blocos.length) {
           var sa = todos[ia - 1].querySelector('.saida .no'), fb = pontas(blocos[0], cam).fim[0];
-          if (sa && fb && todos[ia - 1].offsetHeight) { var q = pos(sa, cam); d += curva({ x: q.x + q.w / 2, y: 0 }, fb); }
+          if (sa && fb && todos[ia - 1].offsetHeight) { var q = pos(sa, todos[ia - 1]); d += curva({ x: q.x + q.w / 2, y: 0 }, fb); }
         }
         svg.setAttribute('width', cam.offsetWidth); svg.setAttribute('height', cam.offsetHeight);
         svg.innerHTML = '<path d="' + d + '"/>';

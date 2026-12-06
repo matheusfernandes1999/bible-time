@@ -188,7 +188,7 @@
 /* telas maiores: cabem mais itens lado a lado antes de rolar (celular 3, tablet 5, computador 7) */
 .fileira{max-width:calc(var(--vis) * 112px + 64px);margin:0 auto;box-sizing:border-box}
 @media (min-width:640px){.pg-trilha{--vis:5}.trilha{max-width:700px}}
-@media (min-width:1000px){.pg-trilha{--vis:7}.trilha{max-width:960px}}
+@media (min-width:1000px){.pg-trilha{--vis:7}.trilha{max-width:780px}}
 .coluna.vazia{visibility:hidden}
 .no.repete{box-shadow:0 5px 0 var(--c2);opacity:.9}
 .no.repete::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2.5px dashed var(--muted);opacity:.7}
@@ -242,3 +242,14 @@
 /* ligações especiais do mapa, em cores próprias para não se confundirem com as da linhagem */
 .mapa-svg path.alt1{stroke:#f2a33a;stroke-width:1.6;opacity:.9}
 .mapa-svg path.alt2{stroke:#3fb8f0;stroke-width:1.6;opacity:.9}
+
+/* desktop: cenas e mapa centralizados, sem esticar demais */
+.cena,.mapa{max-width:620px;margin-left:auto;margin-right:auto}
+@media (min-width:900px){
+  .cena .rotulo,.mapa .rotulo,.cena .pilha-btn .rotulo{font-size:11px}
+  .cena .no,.mapa .no{width:46px;height:42px}
+  .cena .no .face,.mapa .no .face{width:33px;height:33px}
+  .cena .cartas{width:46px;height:42px}.cena .cartas .face{width:46px;height:42px;margin-left:-23px}
+  .cena .anel{width:52px;height:48px;margin-left:-26px}
+  .cena{gap:30px}
+}
