@@ -651,6 +651,9 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           }
           if (t === 'lane') {
             var fr = bl.querySelector('.reinos-int,.mapa-int,.cena-fila') || bl, p0 = pos(fr, raiz), pb0 = pos(bl, raiz), Nn = 7, xl = p0.x + (A + .5) / Nn * p0.w;
+            if (bl.classList.contains('reinos')) [].forEach.call(bl.querySelectorAll('.rc-bar'), function (cb) { /* a linha não encosta nas barras dos reis */
+              var q = pos(cb, raiz), pad = 7; if (xl > q.x - pad && xl < q.x + q.w + pad) xl = xl < q.x + q.w / 2 ? q.x - pad : q.x + q.w + pad;
+            });
             var a0 = B ? ancora(bl, B, raiz) : null, a1 = g[3] ? ancora(bl, g[3], raiz) : null;
             if ((B && !a0) || (g[3] && !a1)) return;
             var y0 = a0 ? a0.cy : pb0.y, y1 = a1 ? a1.cy : pb0.y + pb0.h, dl = 'M' + f1(xl) + ' ' + f1(y0) + 'L' + f1(xl) + ' ' + f1(y1);
