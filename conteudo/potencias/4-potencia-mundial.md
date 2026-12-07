@@ -1,7 +1,7 @@
 ---
 tipo: evento
 importancia: 2
-titulo: 4ª potência mundial
+titulo: "Medo-Pérsia: 4ª potência mundial"
 icone: persia
 faixa: medo
 data: -539

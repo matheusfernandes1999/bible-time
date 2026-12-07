@@ -1,7 +1,7 @@
 ---
 tipo: evento
 importancia: 2
-titulo: 1ª potência mundial
+titulo: "Egito: 7ª potência mundial"
 icone: pyramid
 faixa: egito
 data: -1600

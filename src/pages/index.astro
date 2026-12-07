@@ -20,7 +20,19 @@ const SECOES = [
   { nome: 'Os dias criativos', ate: 'dia-7', emblema: 'light' },
   { nome: 'O Éden', ate: 'expulsao-do-paraiso', emblema: 'promise' },
 ];
-const eras = m.eras.slice(1);
+const ic0 = slug => m.porSlug.get(slug)?.icone || 'light';
+const descEra = nome => m.eras.find(e => e.nome === nome)?.descricao;
+SECOES.push(
+  { nome: 'Antes do Dilúvio', descricao: descEra('Antes do Dilúvio'), ate: antesDe('diluvio-global'), emblema: ic0('adao') },
+  { nome: 'Dilúvio e Babel', descricao: descEra('Dilúvio e Babel'), ate: 'abraao', emblema: ic0('diluvio-global') },
+  { nome: 'Patriarcas', descricao: descEra('Patriarcas'), ate: '1-potencia-mundial', emblema: ic0('abraao') },
+  { nome: 'Êxodo e Nação', ate: 'samuel-unge-saul', emblema: ic0('exodo') },
+  { nome: 'Reinado davídico', ate: 'reino-dividido', emblema: ic0('davi') },
+  { nome: 'Reino dividido', ate: 'novo-pacto-indicado', emblema: ic0('reino-dividido') },
+  { nome: 'Exílio em Babilônia', ate: 'escrituras-hebraicas-completas', emblema: ic0('destruicao-de-jerusalem-607') },
+  { nome: 'Até a vinda de Jesus', ate: antesDe('nascimento-de-jesus'), emblema: ic0('alexandre-o-grande') },
+);
+const eras = m.eras.filter(e => idx(e.inicio) >= idx('nascimento-de-jesus'));
 eras.forEach((e, i) => {
   const prox = eras[i + 1];
   SECOES.push({ nome: e.nome, descricao: e.descricao, ate: prox ? antesDe(prox.inicio) : itens[itens.length - 1].slug, emblema: m.porSlug.get(e.inicio)?.icone || 'light' });
@@ -80,21 +92,16 @@ const MIN_EVENTOS = 4; /* tantos itens soltos seguidos (importância 3) viram um
 /* itens que moram na coluna de um irmão sem serem filhos dele nos dados */
 const EXTRA_COLUNA = { 'descendencia-de-caim': 'caim' };
 /* itens que aparecem na parte anterior (para ficarem na coluna certa) */
-const MOVER_PARA_ANTERIOR = ['egito'];
-for (const slug of MOVER_PARA_ANTERIOR) {
-  const i = secoes.findIndex(x => x.nos.some(n => n.slug === slug));
-  if (i > 0) { const n = secoes[i].nos.find(o => o.slug === slug); secoes[i].nos = secoes[i].nos.filter(o => o !== n); secoes[i - 1].nos.push(n); }
-}
 
 /* Mapa dos filhos de Noé: uma coluna (raia) por descendente, e a altura de cada item segue o ano (a cronologia manda) */
 const MAPA = {
   pais: [{ slug: 'jafe', x: 1 }, { slug: 'sem', x: 3 }, { slug: 'ca', x: 5.5 }],
   filhos: { jafe: ['java', 'madai'], sem: ['assur', 'arpaxade'], ca: ['cuxe', 'mizraim'] },
-  raias: [['java', 'gregos'], ['madai'], ['assur', 'assiria', 'ninrode-constroi-ninive'], ['arpaxade', 'sela', 'eber', 'pelegue', 'reu', 'serugue', 'naor', 'tera'], ['cuxe', 'ninrode', 'babel'], ['babilonia'], ['mizraim', 'egito']],
+  raias: [['java', 'gregos'], ['madai'], ['assur', 'assiria', 'ninrode-constroi-ninive'], ['arpaxade', 'sela', 'eber', 'pelegue', 'reu', 'serugue', 'naor', 'tera', 'abraao'], ['cuxe', 'ninrode', 'babel'], ['babilonia'], ['mizraim', 'egito']],
   /* itens da mesma linha ficam na mesma altura (média das datas) */
   linhas: [['java', 'madai', 'assur', 'arpaxade', 'cuxe', 'mizraim'], ['assiria', 'eber', 'ninrode'], ['ninrode-constroi-ninive', 'pelegue', 'babel', 'babilonia']],
   N: 7,
-  rotulos: { 'ninrode-constroi-ninive': 'Nínive' },
+  rotulos: { 'ninrode-constroi-ninive': 'Nínive', abraao: 'Nasce Abraão' },
   nota: { raia: 1, texto: 'Medos, bem mais à frente: por volta de 900 AEC' },
   K: 3.2, ANO0: 2368, Y0: 140, NODE: 40, ITEM: 68,
 };
@@ -105,7 +112,7 @@ function montarMapa(nos) {
   const yAno = slug => Y0 + (ANO0 + m.porSlug.get(slug).pos) * K; /* pos é negativo (AEC) */
   const itens = [], y = {}, cx = {}, N = MAPA.N;
   MAPA.pais.forEach(p => { if (por.has(p.slug)) { y[p.slug] = 0; cx[p.slug] = p.x; itens.push({ n: por.get(p.slug), x: p.x, y: 0, pai: true, t: por.get(p.slug).t }); } });
-  MAPA.raias.forEach((r, i) => r.forEach(sl => { if (por.has(sl)) { y[sl] = Math.round(yAno(sl)); cx[sl] = i + 0.5; itens.push({ n: por.get(sl), x: i + 0.5, y: y[sl], saida: sl === 'tera', t: MAPA.rotulos[sl] || por.get(sl).t }); } }));
+  MAPA.raias.forEach((r, i) => r.forEach(sl => { if (por.has(sl)) { y[sl] = Math.round(yAno(sl)); cx[sl] = i + 0.5; itens.push({ n: por.get(sl), x: i + 0.5, y: y[sl], saida: sl === 'abraao', t: MAPA.rotulos[sl] || por.get(sl).t }); } }));
   MAPA.linhas.forEach(l => {
     const v = l.filter(sl => y[sl] != null); if (!v.length) return;
     const yy = Math.round(v.reduce((a, sl) => a + y[sl], 0) / v.length);
@@ -145,6 +152,7 @@ function montarMapa(nos) {
   /* Babel -> Babilônia */
   if (y.babel != null && y.babilonia != null) L(4.5, y.babel + 18.5, 5.5, y.babilonia + 18.5, pb);
   /* Terá -> Abraão (continua na parte seguinte) */
+  [['ninrode-constroi-ninive', 2.5], ['egito', 6.5]].forEach(([sl, x]) => { if (y[sl] != null) L(x, y[sl] + ITEM, x, H); });
   /* marcas de ano na lateral */
   const marcas = []; for (let a = 2350; a >= 2000; a -= 50) marcas.push({ ano: a, y: Math.round(Y0 + (ANO0 - a) * K) });
   return { mapa: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos: itens.map(i => i.n), itens, h: H, N, d: ps.join(''), da: pa.join(''), db: pb.join(''), marcas, nota: MAPA.nota.texto, notaX: MAPA.nota.raia, notaY, desc: {} };
@@ -181,22 +189,119 @@ const CENAS = [
     ligas: [['leque', ['~adao', '~eva'], ['abel', 'sete', 'caim']], ['v', 'sete', 'sete-desc'], ['v', 'caim', 'caim-desc'], ['v', 'sete-desc', 'morte-de-adao'],
       ['leque', 'lameque-descendente-de-caim', ['jabal', 'jubal', 'naama', 'tubal-caim']],
       ['v', 'anjos-desobedientes', 'nefilins'], ['h', 'nefilins', 'noe'], ['v', 'morte-de-adao', 'noe'], ['v', 'noe', 'construcao-da-arca'], ['h', 'prazo-de-120-anos', 'construcao-da-arca']] },
+  null, /* Dilúvio e Babel: mapa */
+  /* Patriarcas */
+  { N: 7, ent: ['abraao-sai-de-hara'], saida: 'familia-de-jaco-entra-no-egito',
+    linhas: [
+      [['abraao-sai-de-hara', 3], ['pacto-abraamico', 1]],
+      [['melquisedeque', 3]],
+      [['isaque', 3]],
+      [['jaco', 3]],
+      [['12-tribos', 3]],
+      { mini: 12, itens: ['ruben', 'simeao', 'levi', 'juda', 'dan', 'naftali', 'gade', 'aser', 'issacar', 'zebulao', 'jose', 'benjamim'] },
+      [['familia-de-jaco-entra-no-egito', 3]],
+      [['1-potencia-mundial', 6, 'estreito']],
+    ],
+    ligas: [['h', 'pacto-abraamico', 'abraao-sai-de-hara'], ['v', 'abraao-sai-de-hara', 'melquisedeque'], ['v', 'melquisedeque', 'isaque'], ['v', 'isaque', 'jaco'], ['v', 'jaco', '12-tribos'],
+      ['leque', '12-tribos', ['ruben', 'simeao', 'levi', 'juda', 'dan', 'naftali', 'gade', 'aser', 'issacar', 'zebulao', 'jose', 'benjamim']],
+      ['v', '12-tribos', 'familia-de-jaco-entra-no-egito'], ['cima', '1-potencia-mundial']] },
+  /* Êxodo e Nação */
+  { N: 7, ent: ['exodo'], saida: 'samuel-unge-saul',
+    linhas: [
+      [['exodo', 4]],
+      [['biblia-comeca', 4]],
+      [['pacto-da-lei', 4]],
+      [['tabernaculo', 4]],
+      [['entra-na-terra-prometida', 4], ['assiria-6-potencia', 2, 'estreito']],
+      [['juizes', 4]],
+      [['samuel', 4]],
+      [['samuel-unge-saul', 4]],
+    ],
+    ligas: [['v', 'exodo', 'biblia-comeca'], ['v', 'biblia-comeca', 'pacto-da-lei'], ['v', 'pacto-da-lei', 'tabernaculo'], ['v', 'tabernaculo', 'entra-na-terra-prometida'],
+      ['v', 'entra-na-terra-prometida', 'juizes'], ['v', 'juizes', 'samuel'], ['v', 'samuel', 'samuel-unge-saul'], ['cima', 'assiria-6-potencia']] },
+  /* Reinado davídico */
+  { N: 7, ent: ['davi'], saida: 'reino-dividido',
+    linhas: [
+      [['davi', 3]],
+      [['pacto-davidico', 3]],
+      [['salomao', 3], ['templo', 1]],
+      [['reino-dividido', 3]],
+    ],
+    ligas: [['v', 'davi', 'pacto-davidico'], ['v', 'pacto-davidico', 'salomao'], ['h', 'templo', 'salomao'], ['v', 'salomao', 'reino-dividido']] },
+  null, /* Reino dividido: gráfico de reis e profetas */
+  /* Exílio em Babilônia */
+  { N: 7, ent: ['destruicao-de-jerusalem-607'], saida: 'escrituras-hebraicas-completas',
+    linhas: [
+      [['destruicao-de-jerusalem-607', 3]],
+      [['ciro-vence-os-medos', 3]],
+      [['queda-de-babilonia', 3], ['4-potencia-mundial', 5]],
+      [['judeus-voltam-e-templo-concluido', 3]],
+      [['reconstrucao', 3]],
+      [['batalha-de-salamina', 5]],
+      [['ordem-de-artaxerxes', 3]],
+      [['escrituras-hebraicas-completas', 3]],
+    ],
+    ligas: [['v', 'destruicao-de-jerusalem-607', 'ciro-vence-os-medos'], ['v', 'ciro-vence-os-medos', 'queda-de-babilonia'], ['h', 'queda-de-babilonia', '4-potencia-mundial'], ['v', 'queda-de-babilonia', 'judeus-voltam-e-templo-concluido'],
+      ['v', 'judeus-voltam-e-templo-concluido', 'reconstrucao'], ['v', 'reconstrucao', 'ordem-de-artaxerxes'], ['v', 'ordem-de-artaxerxes', 'escrituras-hebraicas-completas']] },
 ];
+import { JUDA, ISRAEL, PROFETAS, INICIO as R_INI, FIM as R_FIM } from '../dados/reinos.mjs';
 const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
 
 function montarCena(sp) {
   const get = k => { const r = k.startsWith('~'); const o = todosNos.get(r ? k.slice(1) : k); if (!o) { console.warn('cena: falta', k); return null; } const t = ROT[o.slug] || o.t; return r ? { ...o, t, ref: o.slug, slug: o.slug + '~r', ano: null, lacuna: null } : { ...o, t, ano: null, lacuna: null }; };
-  const ROT = { adao: 'Adão', eva: 'Eva' };
+  const ROT = { adao: 'Adão', eva: 'Eva', melquisedeque: 'Dízimo a Melquisedeque', '12-tribos': '12 tribos', 'pacto-abraamico': 'Pacto abraâmico', templo: 'Templo', '1-potencia-mundial': 'Egito 7ª', 'assiria-6-potencia': 'Assíria 6ª', '4-potencia-mundial': 'Medo-Pérsia 4ª' };
   let total = 0;
-  const linhas = sp.linhas.map(f => f.map(sl => {
-    if (Array.isArray(sl)) { const n = get(sl[0]); if (!n) return null; if (sl[0] === sp.saida) n.saida = true; total++; return { c: Math.round(sl[1] * 2) + 1, n }; }
-    const ds = sl.itens.map(get).filter(Boolean); total += ds.length;
-    const gr = sl.grade ? { apos: sl.grade.apos, nos: sl.grade.itens.map(get).filter(Boolean) } : null; if (gr) total += gr.nos.length;
-    return { c: Math.round(sl.lane * 2) + 1, pilha: ds, nome: sl.nome, id: sl.pilha, grade: gr };
-  }).filter(Boolean));
-  linhas.forEach(f => f.forEach(x => { if (x.n && x.n.slug === sp.saida) x.n.saida = true; }));
+  const linhas = sp.linhas.map(f => {
+    if (!Array.isArray(f)) { /* fileira de miniaturas (ex.: as 12 tribos) */
+      const slots = f.itens.map((k, i) => { const n = get(k); if (!n) return null; total++; return { c: 2 * i + 1, n }; }).filter(Boolean);
+      return { mini: true, n2: 2 * f.mini, slots };
+    }
+    return { slots: f.map(sl => {
+      if (Array.isArray(sl)) { const n = get(sl[0]); if (!n) return null; if (sl[2] === 'estreito') n.estreito = true; total++; return { c: Math.round(sl[1] * 2) + 1, n }; }
+      const ds = sl.itens.map(get).filter(Boolean); total += ds.length;
+      const gr = sl.grade ? { apos: sl.grade.apos, nos: sl.grade.itens.map(get).filter(Boolean) } : null; if (gr) total += gr.nos.length;
+      return { c: Math.round(sl.lane * 2) + 1, pilha: ds, nome: sl.nome, id: sl.pilha, grade: gr };
+    }).filter(Boolean) };
+  });
+  linhas.forEach(f => f.slots.forEach(x => { if (x.n && x.n.slug === sp.saida) x.n.saida = true; }));
   return { cena: true, N: sp.N, ent: sp.ent, linhas, ligas: sp.ligas, total, rotFixo: '', nos: [], desc: {} };
 }
+/* Reino dividido: barras com a duração de cada reinado (Judá e Israel), profetas e as potências como círculos */
+const REIS_DADOS = {};
+function montarReinos(nos) {
+  const K = 4, Y0 = 26, UL = 11, GAP = 66, GAP2 = 40;
+  const Y = a => Y0 + (R_INI - a) * K;
+  const base = todosNos.get('davi') || nos[0];
+  const lado = (lista, lado) => {
+    const bars = lista.map(([id, t, a, b, ref]) => {
+      const yt = Y(a), h = Math.max((a - b) * K, 3);
+      REIS_DADOS[id] = { t: `${t}, rei de ${lado === 'j' ? 'Judá' : 'Israel'}`, d: a === b ? `${a} AEC` : `${a}–${b} AEC (aprox.)`, ic: base.ic, html: `<p>${t} reinou sobre ${lado === 'j' ? 'o reino de Judá (as tribos de Judá e Benjamim)' : 'o reino das dez tribos de Israel'} por volta de ${a === b ? a : `${a} a ${b}`} AEC.</p>`, refs: ref, e: 'verde' };
+      return { id, t, a, b, y: yt, h, mid: yt + h / 2 };
+    });
+    let ult = -1e9; bars.slice().sort((p, q) => p.mid - q.mid).forEach(r => { r.ly = Math.max(r.mid, ult + UL); ult = r.ly; });
+    return bars;
+  };
+  const j = lado(JUDA, 'j'), i = lado(ISRAEL, 'i');
+  const faixas = (lado) => { const ls = [], r = []; PROFETAS.filter(p => p[4] === lado).sort((p, q) => q[2] - p[2]).forEach(([id, t, a, b, , ref]) => {
+    let k = ls.findIndex(fim => a <= fim); if (k < 0) { k = ls.length; ls.push(0); } ls[k] = b - 2; /* a <= fim: ainda ocupado */
+    ls[k] = b; const yt = Y(a), h = (a - b) * K;
+    REIS_DADOS[id] = { t: `${t}, profeta`, d: `atuou por volta de ${a}–${b} AEC (aprox.)`, ic: ic('prophecy'), html: `<p>${t} profetizou ${lado === 'j' ? 'em Judá' : 'em Israel'} neste período.</p>`, refs: ref, e: 'azul' };
+    r.push({ id, t, k, y: yt, h });
+  }); return { r, n: Math.max(ls.length, 1) }; };
+  const pj = faixas('j'), pi = faixas('i');
+  /* eventos: dois cantos, empurrados para baixo quando muito próximos */
+  const evs = nos.filter(n => m.porSlug.get(n.slug)?.pos != null).map(n => ({ n, a: -m.porSlug.get(n.slug).pos, yt: Y(-m.porSlug.get(n.slug).pos) })).sort((p, q) => p.yt - q.yt);
+  const ult = [-1e9, -1e9]; let ultAny = -1e9;
+  evs.forEach(e => {
+    const cand = [0, 1].map(sl => Math.max(e.yt, ult[sl] + GAP, ultAny + GAP2));
+    const sl = cand[0] <= cand[1] ? 0 : 1; e.y = cand[sl]; e.sl = sl; ult[sl] = e.y; ultAny = e.y;
+  });
+  const fimY = Y(R_FIM);
+  const H = Math.max(fimY + 24, ...evs.map(e => e.y + GAP + 14));
+  const marcas = []; for (let a = 950; a >= 650; a -= 50) marcas.push({ ano: a, y: Y(a) }); marcas.push({ ano: 607, y: fimY });
+  return { reinos: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos, j, i, pj, pi, evs, h: H, marcas };
+}
+secoes.forEach(s => { if (s.nome === 'Reino dividido') { const r = montarReinos(s.nos); s.blocos = [r]; s.total = r.nos.length + JUDA.length + ISRAEL.length + PROFETAS.length; } });
 secoes.forEach((s, si_) => { if (CENAS[si_]) { const c = montarCena(CENAS[si_]); s.blocos = [c]; s.total = c.total; } });
 for (const s of secoes) {
   if (s.blocos) continue;
@@ -252,7 +357,7 @@ for (const s of secoes) {
   for (const bl of s.blocos) bl.rot = bl.rotFixo != null && (bl.rotFixo || bl.fixo || bl.repete) ? bl.rotFixo : bl.irmaos ? bl.txt : bl.mesmoAno ? `Em ${fmtAno(bl.anoNum)}` : '';
 }
 if (false) for (const s of secoes) console.log('SEC', s.nome, s.blocos.map(b => b.nos.length > 1 ? '[' + b.nos.map(n => n.slug + (b.desc[n.slug]?.length ? '+' + b.desc[n.slug].length : '')).join(',') + ']' : b.nos[0].slug + ':' + b.nos[0].imp + (b.nos[0].pessoa ? 'p' : '')).join(' '));
-const dados = Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }]));
+const dados = { ...Object.fromEntries(secoes.flatMap(s => s.nos).map(n => [n.slug, { t: n.tit, d: n.d, ic: n.ic, html: n.html, refs: n.refs, e: n.estilo }])), ...REIS_DADOS };
 /* relacionados (nos dois sentidos) e dados curtos de cada um, inclusive dos que estão fora da trilha */
 const naTrilha = new Set(Object.keys(dados));
 const rel = {};
@@ -265,7 +370,7 @@ for (const lista of Object.values(rel)) for (const o of lista) {
   const it = m.porSlug.get(o); if (!it || curtos[o]) continue;
   curtos[o] = { t: it.rotulo, d: it.dataTexto || '', ic: ic(it.icone), e: estilo(it), p: it.pos ?? null, a: it.pos != null && temAno(it), trilha: naTrilha.has(o) };
 }
-for (const k of naTrilha) { const it = m.porSlug.get(k); dados[k].p = it.pos; dados[k].a = temAno(it); }
+for (const k of naTrilha) { const it = m.porSlug.get(k); if (!it) continue; dados[k].p = it.pos; dados[k].a = temAno(it); }
 const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entries(rel).map(([k, v]) => [k, [...v]])), curtos }).replace(/</g, '\\u003c');
 ---
 <Base titulo="Linha do tempo bíblica" ativo="trilha" classe="pg-trilha">
@@ -281,7 +386,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           {s.blocos.map((bl, i) => {
             const n = bl.nos[0] || {};
             const passo = (n, ano) => (
-              <div class={`passo${n.saida ? ' saida' : ''}`} data-k={n.slug} style={`--x:${bl.nos.length > 1 || bl.centro ? 0 : n.x}px`}>
+              <div class={`passo${n.saida ? ' saida' : ''}${n.estreito ? ' estreito' : ''}`} data-k={n.slug} style={`--x:${bl.nos.length > 1 || bl.centro ? 0 : n.x}px`}>
                 {ano && n.ano && <span class="ano">{n.ano}</span>}
                 {n.slug === 'no-principio' && <span class="balao">COMEÇAR</span>}
                 <button class={`no ${n.estilo} i${n.imp}${n.ref ? ' repete' : ''}`} data-id={n.ref ? undefined : n.slug} data-ref={n.ref} aria-label={n.t}>
@@ -305,10 +410,37 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
                 {bl.cena ? (
                   <div class="cena" data-ent={bl.ent.join(',')} data-ligas={JSON.stringify(bl.ligas)} style={`--n2:${bl.N * 2}`}>
                     {bl.linhas.map(f => (
-                      <div class="cena-fila">
-                        {f.map(x => <div class="cena-slot" style={`--c:${x.c}`}>{x.pilha ? pilha(x.pilha, '', 'cp', x) : passo(x.n, false)}</div>)}
+                      <div class={`cena-fila${f.mini ? ' mini' : ''}`} style={f.n2 ? `--n2:${f.n2}` : undefined}>
+                        {f.slots.map(x => <div class="cena-slot" style={`--c:${x.c}`}>{x.pilha ? pilha(x.pilha, '', 'cp', x) : passo(x.n, false)}</div>)}
                       </div>
                     ))}
+                  </div>
+                ) : bl.reinos ? (
+                  <div class="reinos" style={`--h:${bl.h};--lj:${bl.pj.n};--li:${bl.pi.n}`}>
+                    {bl.marcas.map(t => <span class="reg" style={`top:calc(${t.y} * var(--e) * 1px)`}>{t.ano}</span>)}
+                    <div class="reinos-int">
+                      <div class="rc rc-lab ej">
+                        {bl.j.map(r => <><button class="rl" data-id={r.id} style={`top:calc(${r.ly} * var(--e) * 1px)`}>{r.t}</button>{Math.abs(r.ly - r.mid) > 4 && <i class="ld" style={`top:calc(${Math.min(r.ly, r.mid)} * var(--e) * 1px);height:calc(${Math.abs(r.ly - r.mid)} * var(--e) * 1px)`}></i>}</>)}
+                        <b class="cab">Judá</b>
+                      </div>
+                      <div class="rc rc-bar j">{bl.j.map(r => <button class="rb" data-id={r.id} aria-label={r.t} style={`top:calc(${r.y} * var(--e) * 1px);height:calc(${r.h} * var(--e) * 1px)`}></button>)}</div>
+                      <div class="rc rc-pro">{bl.pj.r.map(p => <button class="pb" data-id={p.id} aria-label={p.t} style={`left:calc(${p.k} * 9px * var(--e));top:calc(${p.y} * var(--e) * 1px);height:calc(${p.h} * var(--e) * 1px)`}><span>{p.t}</span></button>)}</div>
+                      <div class="rc rc-ev">
+                        {bl.evs.map(e => (
+                          <div class={`passo ev s${e.sl}`} style={`top:calc(${e.y} * var(--e) * 1px)`}>
+                            <button class={`no ${e.n.estilo} i${e.n.imp}`} data-id={e.n.slug} aria-label={e.n.t}><span class="face" set:html={`<svg viewBox="0 0 100 100" aria-hidden="true">${e.n.ic}</svg>`}></span></button>
+                            <span class="rotulo">{e.n.t}<em>{e.a} AEC</em></span>
+                            {Math.abs(e.y - e.yt) > 4 && <i class="ld ev-ld" style={`top:calc(${e.yt - e.y} * var(--e) * 1px)`}></i>}
+                          </div>
+                        ))}
+                      </div>
+                      <div class="rc rc-pro">{bl.pi.r.map(p => <button class="pb i" data-id={p.id} aria-label={p.t} style={`left:calc(${p.k} * 9px * var(--e));top:calc(${p.y} * var(--e) * 1px);height:calc(${p.h} * var(--e) * 1px)`}><span>{p.t}</span></button>)}</div>
+                      <div class="rc rc-bar i">{bl.i.map(r => <button class="rb" data-id={r.id} aria-label={r.t} style={`top:calc(${r.y} * var(--e) * 1px);height:calc(${r.h} * var(--e) * 1px)`}></button>)}</div>
+                      <div class="rc rc-lab ei">
+                        {bl.i.map(r => <><button class="rl" data-id={r.id} style={`top:calc(${r.ly} * var(--e) * 1px)`}>{r.t}</button>{Math.abs(r.ly - r.mid) > 4 && <i class="ld" style={`top:calc(${Math.min(r.ly, r.mid)} * var(--e) * 1px);height:calc(${Math.abs(r.ly - r.mid) } * var(--e) * 1px)`}></i>}</>)}
+                        <b class="cab">Israel</b>
+                      </div>
+                    </div>
                   </div>
                 ) : bl.mapa ? (
                   <div class="mapa" style={`--h:${bl.h};--n:${bl.N}`}>
@@ -490,6 +622,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
             [].concat(B).forEach(function (k) { var b = ancora(bl, k, raiz); if (b) d += curva(o, { x: b.cx, y: b.top }); });
             return;
           }
+          if (t === 'cima') { var c0 = ancora(bl, A, raiz); if (c0) d += 'M' + f1(c0.cx) + ' 0L' + f1(c0.cx) + ' ' + f1(c0.top); return; }
           var a = ancora(bl, A, raiz), b = ancora(bl, B, raiz); if (!a || !b) return;
           if (t === 'v') d += curva({ x: a.cx, y: a.base }, { x: b.cx, y: b.top });
           else if (t === 'h') { var e = a.cx < b.cx ? [a, b] : [b, a]; if (e[1].l - e[0].r > 4) d += 'M' + f1(e[0].r) + ' ' + f1(e[0].cy) + 'L' + f1(e[1].l) + ' ' + f1(e[1].cy); }
@@ -509,6 +642,8 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           var ks = (bl.dataset.ent || '').split(',').filter(Boolean), sx = 0, sy = 1e9, nk = 0;
           ks.forEach(function (k) { var e = achar(bl, k); if (!e) return; var a = pos(e.querySelector('.no'), raiz); sx += a.x + a.w / 2; sy = Math.min(sy, a.y - 4); nk++; });
           if (nk) fim.push({ x: sx / nk, y: sy });
+        } else if (bl.classList.contains('reinos')) {
+          var rr = pos(bl.querySelector('.rc-ev'), raiz); fim.push({ x: rr.x + rr.w / 2, y: rr.y });
         } else if (bl.classList.contains('mapa')) {
           [].forEach.call(bl.querySelectorAll('.mp.pai'), function (p) { var a = pos(p.querySelector('.no'), raiz); fim.push({ x: a.x + a.w / 2, y: a.y - 4 }); });
         } else if (bl.classList.contains('evpilha')) {
@@ -625,6 +760,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           setTimeout(function () { focar(id); }, 140);
         });
       });
+      document.querySelectorAll('.rb,.rl,.pb').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); limpar(); abrir(b.dataset.id); }); });
       document.addEventListener('click', function (e) { if (ativo && !e.target.closest('.t-fantasma,.t-detalhes,.no')) limpar(); });
       veu.onclick = fechar;
       addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });

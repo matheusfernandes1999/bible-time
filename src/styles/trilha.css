@@ -267,3 +267,38 @@
   .t-folha{left:auto;right:0;top:0;bottom:0;max-width:none;width:400px;max-height:none;margin:0;border-radius:22px 0 0 22px;transform:translateX(105%);padding:28px 24px;box-shadow:-8px 0 30px var(--sombra)}
   .t-folha.on{transform:none}
 }
+
+/* fileira de miniaturas (12 tribos) */
+.cena-fila.mini{margin-top:28px;margin-bottom:6px}
+.cena-fila.mini .cena-slot{grid-column:var(--c) / span 2}
+.cena-fila.mini .no{transform:scale(.58);margin:-8px -6px}
+.cena-fila.mini .rotulo{font-size:8px;letter-spacing:-.2px;max-width:100%;word-break:break-word;line-height:1.1}
+
+.passo.estreito .rotulo{max-width:84px}
+
+/* Reino dividido: reinados em barras */
+.reinos{position:relative;margin:8px auto 6px;padding-left:34px;padding-right:6px;z-index:1}
+.reinos .reg{position:absolute;left:20px;font-size:calc(9.5px * var(--e));color:var(--muted);opacity:.7;font-variant-numeric:tabular-nums;padding-left:10px;transform:translateY(-50%)}
+.reinos .reg::before{content:"";position:absolute;left:0;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--borda2)}
+.reinos-int{display:grid;grid-template-columns:1fr calc(8px * var(--e)) calc(var(--lj) * 9px * var(--e)) calc(120px * var(--e)) calc(var(--li) * 9px * var(--e)) calc(8px * var(--e)) 1fr;height:calc(var(--h) * var(--e) * 1px);position:relative}
+.rc{position:relative;height:100%}
+.rc-lab .cab{position:absolute;top:-4px;font-size:calc(10px * var(--e));color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.rc-lab.ej .cab{right:6px}.rc-lab.ei .cab{left:6px}
+.rl{position:absolute;background:none;border:0;padding:0 6px;font:inherit;font-size:calc(8.5px * var(--e));line-height:1;color:var(--ink);cursor:pointer;transform:translateY(-50%);white-space:nowrap}
+.ej .rl{right:0;text-align:right}.ei .rl{left:0}
+.ld{position:absolute;width:0;border-left:1px solid var(--muted);opacity:.45}
+.ej .ld{right:0}.ei .ld{left:0}
+.rb{position:absolute;left:1px;width:calc(6px * var(--e));border:0;padding:0;border-radius:3px;cursor:pointer;min-height:3px}
+.rc-bar.j .rb{background:#58cc02}.rc-bar.i .rb{background:#f2a33a}
+.pb{position:absolute;width:calc(8px * var(--e));border:0;padding:0;border-radius:4px;background:#a56cff;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pb span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:calc(7px * var(--e));color:#fff;white-space:nowrap;line-height:8px;pointer-events:none}
+.rc-ev{display:block}
+.rc-ev .ev{position:absolute;display:flex;flex-direction:column;align-items:center;width:calc(52px * var(--e));margin:0;padding:0;left:50%}
+.rc-ev .ev.s0{margin-left:calc(-26px * var(--e) - 30px * var(--e))}
+.rc-ev .ev.s1{margin-left:calc(-26px * var(--e) + 30px * var(--e))}
+.rc-ev .no{width:calc(40px * var(--e));height:calc(37px * var(--e))}
+.rc-ev .no .face{width:calc(29px * var(--e));height:calc(29px * var(--e))}
+.rc-ev .rotulo{margin-top:5px;width:calc(58px * var(--e));max-width:none;font-size:calc(8.5px * var(--e));line-height:1.1;text-align:center;overflow:visible;white-space:normal;letter-spacing:-.2px}
+.rc-ev .rotulo em{display:block;font-style:normal;color:var(--muted);font-size:calc(8px * var(--e))}
+.rc-ev .ev-ld{left:50%;height:0;width:calc(14px * var(--e));border-left:0;border-top:1px solid var(--muted)}
+@media (min-width:1000px){.reinos{max-width:960px}}
