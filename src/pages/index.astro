@@ -162,7 +162,7 @@ function montarMapa(nos) {
 /* Cenas (partes 1 a 3): linhas com posição fixa numa grade de 7 colunas, seguindo o desenho do Matheus.
    [slug, coluna]  ·  '~slug' = repetição (toque leva ao original)  ·  { pilha } = pilha que abre segurando */
 const CENAS = [
-  { N: 7, ent: ['no-principio'], saida: '~dia-7',
+  { N: 7, rot: { adao: 'Criação de Adão', eva: 'Criação de Eva' }, ent: ['no-principio'], saida: '~dia-7',
     linhas: [
       [['no-principio', 3]],
       [['dia-1', 0], ['dia-2', 1], ['dia-3', 2], ['dia-4', 3], ['dia-5', 4], ['dia-6', 5], ['dia-7', 6]],
@@ -248,7 +248,7 @@ import { JUDA, ISRAEL, PROFETAS, VIDAS, JUIZES_DE, JUIZES_ATE, INICIO as R_INI, 
 const todosNos = new Map(secoes.flatMap(x => x.nos).map(n => [n.slug, n]));
 
 function montarCena(sp) {
-  const get = k => { const r = k.startsWith('~'); const o = todosNos.get(r ? k.slice(1) : k); if (!o) { console.warn('cena: falta', k); return null; } const t = ROT[o.slug] || o.t; return r ? { ...o, t, ref: o.slug, slug: o.slug + '~r', ano: null, lacuna: null } : { ...o, t, ano: null, lacuna: null }; };
+  const get = k => { const r = k.startsWith('~'); const o = todosNos.get(r ? k.slice(1) : k); if (!o) { console.warn('cena: falta', k); return null; } const t = (!r && sp.rot?.[o.slug]) || ROT[o.slug] || o.t; return r ? { ...o, t, ref: o.slug, slug: o.slug + '~r', ano: null, lacuna: null } : { ...o, t, ano: null, lacuna: null }; };
   const ROT = { adao: 'Adão', eva: 'Eva', melquisedeque: 'Dízimo a Melquisedeque', '12-tribos': '12 tribos', 'pacto-abraamico': 'Pacto abraâmico', templo: 'Templo', '1-potencia-mundial': 'Egito 7ª', 'assiria-6-potencia': 'Assíria 6ª', '4-potencia-mundial': 'Medo-Pérsia 4ª' };
   let total = 0;
   const linhas = sp.linhas.map(f => {
@@ -732,7 +732,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         if (eu && ia < todos.length - 1) { var q0 = pos(eu, cam), r0 = pos(eu.parentNode.querySelector('.rotulo'), cam); d += 'M' + f1(q0.x + q0.w / 2) + ' ' + f1(r0.y + r0.h + 4) + 'L' + f1(q0.x + q0.w / 2) + ' ' + cam.offsetHeight; }
         if (ia > 0 && blocos.length) {
           var sa = todos[ia - 1].querySelector('.saida .no'), fb = pontas(blocos[0], cam).fim[0];
-          if (sa && fb && todos[ia - 1].offsetHeight) { var q = pos(sa, todos[ia - 1]); d += curva({ x: q.x + q.w / 2, y: 0 }, fb); }
+          if (sa && fb && todos[ia - 1].offsetHeight) { var q = pos(sa, todos[ia - 1]); COR.push([curva({ x: q.x + q.w / 2, y: 0 }, fb), getComputedStyle(sa).borderTopColor, true]); }
         }
         svg.setAttribute('width', cam.offsetWidth); svg.setAttribute('height', cam.offsetHeight);
         var cs = [].map.call(cam.querySelectorAll('.no'), function (n) { if (!n.offsetWidth) return null; var q = pos(n, cam); return { x: q.x + q.w / 2, y: q.y + q.h / 2, c: getComputedStyle(n).borderTopColor, id: n.dataset.id || n.dataset.ref || '' }; }).filter(Boolean);
@@ -744,6 +744,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           return '<path class="cl" data-n="' + ids + '" d="' + seg + '"' + (a ? ' style="stroke:' + a.c + '"' : '') + '/>';
         }).join('');
         var gl = COR.map(function (c) {
+          if (c[2]) return '<path class="cl" data-n="" d="' + c[0] + '" style="stroke:' + c[1] + '"/>';
           var nm = c[0].match(/-?\d+(?:\.\d+)?/g), x = +nm[0], ya = +nm[1], yb = +nm[3];
           var ids = cs.filter(function (q) { return Math.abs(q.x - x) < 5 && q.y >= Math.min(ya, yb) - 2 && q.y <= Math.max(ya, yb) + 2; }).map(function (q) { return q.id; }).join(' ');
           return '<path class="lc" data-n="' + ids + '" d="' + c[0] + '" style="stroke:' + c[1] + '"/>';

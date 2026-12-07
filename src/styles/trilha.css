@@ -329,7 +329,7 @@
 .vnota{position:absolute;right:2px;bottom:2px;max-width:55%;margin:0;font-size:calc(8px * var(--e));color:var(--muted);font-style:italic;text-align:right}
 
 /* círculos planos: um anel fino e discreto em volta de cada item; as ligações pegam a mesma cor */
-.no{--rc:var(--c);box-sizing:border-box;background:transparent!important;box-shadow:none!important;border:1.6px solid var(--rc)!important;height:auto!important;aspect-ratio:1/1;transition:transform .08s}
+.no{--rc:var(--c);box-sizing:border-box;background:transparent!important;box-shadow:none!important;border:2.8px solid var(--rc)!important;height:auto!important;aspect-ratio:1/1;transition:transform .08s}
 .no:active{transform:scale(.94)!important}
 .no .face{box-shadow:none!important;width:calc(100% - 7px)!important;height:auto!important;aspect-ratio:1/1}
 .no.ouro::after{display:none}
@@ -362,3 +362,4 @@
 .faixa-secao .seta{background:none;border:1.5px solid var(--c);width:20px;height:20px}
 .faixa-secao .seta::before{border-color:var(--c);left:6px;top:4px;border-width:2px}
 .secao.fechada .faixa-secao{position:relative}
+.cena .passo[data-k=adao] .rotulo,.cena .passo[data-k=eva] .rotulo{width:105%;margin-left:auto;margin-right:auto}
