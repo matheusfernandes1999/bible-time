@@ -341,3 +341,11 @@
 .rc-pot .ev.up .rotulo{position:absolute;bottom:100%;margin:0 0 3px calc(-22px * var(--e));left:0}
 .rc-pot .no{width:calc(32px * var(--e))}
 .rc-pot .rotulo{font-size:calc(7.5px * var(--e))}
+
+.no .face{width:100%!important}
+@media (hover:hover) and (pointer:fine) and (min-width:1000px){
+  .trilha .passo,.trilha .liga path,.trilha .mapa-svg,.trilha .rchart,.trilha .vidas,.trilha .pilha{transition:opacity .15s}
+  .trilha.hov .passo:not(.hv),.trilha.hov .pilha,.trilha.hov .mapa-svg,.trilha.hov .rchart,.trilha.hov .vidas{opacity:.2}
+  .trilha.hov .liga path:not(.hl){opacity:.07}
+  .trilha.hov .liga path.hl{opacity:1;stroke-width:2.6}
+}

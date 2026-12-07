@@ -734,15 +734,21 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           if (sa && fb && todos[ia - 1].offsetHeight) { var q = pos(sa, todos[ia - 1]); d += curva({ x: q.x + q.w / 2, y: 0 }, fb); }
         }
         svg.setAttribute('width', cam.offsetWidth); svg.setAttribute('height', cam.offsetHeight);
-        var cs = [].map.call(cam.querySelectorAll('.no'), function (n) { if (!n.offsetWidth) return null; var q = pos(n, cam); return { x: q.x + q.w / 2, y: q.y + q.h / 2, c: getComputedStyle(n).borderTopColor }; }).filter(Boolean), grupos = {};
-        d.split(/(?=M)/).forEach(function (seg) {
-          var m0 = /^M([\d.\-]+) ([\d.\-]+)/.exec(seg); if (!m0) return;
-          var px = +m0[1], py = +m0[2], best = null, bd = 1e9;
-          cs.forEach(function (c) { var dy = py - c.y, dx = px - c.x, dd = Math.hypot(dx, dy * (dy < -10 ? 3 : 1)); if (dd < bd) { bd = dd; best = c; } });
-          var k = best ? best.c : ''; grupos[k] = (grupos[k] || '') + seg;
-        });
-        d = ''; var gp = Object.keys(grupos).map(function (k) { return '<path class="cl" d="' + grupos[k] + '"' + (k ? ' style="stroke:' + k + '"' : '') + '/>'; }).join('');
-        svg.innerHTML = gp + COR.map(function (c) { return '<path class="lc" d="' + c[0] + '" style="stroke:' + c[1] + '"/>'; }).join('');
+        var cs = [].map.call(cam.querySelectorAll('.no'), function (n) { if (!n.offsetWidth) return null; var q = pos(n, cam); return { x: q.x + q.w / 2, y: q.y + q.h / 2, c: getComputedStyle(n).borderTopColor, id: n.dataset.id || n.dataset.ref || '' }; }).filter(Boolean);
+        var perto = function (px, py, lim, cima) { var best = null, bd = lim || 1e9; cs.forEach(function (c) { var dy = py - c.y, dx = px - c.x, dd = Math.hypot(dx, dy * (cima && dy < -10 ? 3 : 1)); if (dd < bd) { bd = dd; best = c; } }); return best; };
+        var gp = d.split(/(?=M)/).map(function (seg) {
+          var nm = seg.match(/-?\d+(?:\.\d+)?/g); if (!nm || nm.length < 4) return '';
+          var a = perto(+nm[0], +nm[1], 0, true), b = perto(+nm[nm.length - 2], +nm[nm.length - 1], 75, false);
+          var ids = [a && a.id, b && b.id].filter(Boolean).join(' ');
+          return '<path class="cl" data-n="' + ids + '" d="' + seg + '"' + (a ? ' style="stroke:' + a.c + '"' : '') + '/>';
+        }).join('');
+        var gl = COR.map(function (c) {
+          var nm = c[0].match(/-?\d+(?:\.\d+)?/g), x = +nm[0], ya = +nm[1], yb = +nm[3];
+          var ids = cs.filter(function (q) { return Math.abs(q.x - x) < 5 && q.y >= Math.min(ya, yb) - 2 && q.y <= Math.max(ya, yb) + 2; }).map(function (q) { return q.id; }).join(' ');
+          return '<path class="lc" data-n="' + ids + '" d="' + c[0] + '" style="stroke:' + c[1] + '"/>';
+        }).join('');
+        d = '';
+        svg.innerHTML = gp + gl;
       }
       var agenda = 0;
       function religar() { cancelAnimationFrame(agenda); agenda = requestAnimationFrame(function () { document.querySelectorAll('.caminho').forEach(ligar); }); }
@@ -810,6 +816,23 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
       });
       document.querySelectorAll('.rb,.rl,.pb').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); limpar(); abrir(b.dataset.id); }); });
       document.addEventListener('click', function (e) { if (ativo && !e.target.closest('.t-fantasma,.t-detalhes,.no')) limpar(); });
+      /* só no desktop: ao passar o mouse, destaca o item e as ligações dele; o resto fica opaco */
+      if (matchMedia('(hover:hover) and (pointer:fine) and (min-width:1000px)').matches) {
+        var hvEls = [];
+        var limparHover = function () { if (!hvEls.length && !trilha.classList.contains('hov')) return; trilha.classList.remove('hov'); hvEls.forEach(function (e) { e.classList.remove('hv', 'hl'); }); hvEls = []; };
+        trilha.addEventListener('mouseover', function (e) {
+          var n = e.target.closest('.no'); if (!n || n.closest('.t-fantasmas')) { limparHover(); return; }
+          limparHover();
+          var id = n.dataset.id || n.dataset.ref, ids = new Set([id]);
+          trilha.querySelectorAll('.liga path').forEach(function (p) {
+            var l = (p.getAttribute('data-n') || '').split(' ').filter(Boolean); if (l.indexOf(id) < 0) return;
+            p.classList.add('hl'); hvEls.push(p); l.forEach(function (o) { ids.add(o); });
+          });
+          ids.forEach(function (o) { trilha.querySelectorAll('.no[data-id="' + CSS.escape(o) + '"],.no[data-ref="' + CSS.escape(o) + '"]').forEach(function (x) { var p = x.closest('.passo') || x; p.classList.add('hv'); hvEls.push(p); }); });
+          trilha.classList.add('hov');
+        });
+        trilha.addEventListener('mouseleave', limparHover);
+      }
       veu.onclick = fechar;
       addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
       /* arrastar a folha para baixo fecha */
