@@ -327,3 +327,17 @@
 .vcon{position:absolute;left:0;height:0;border-top:1px dotted var(--muted);opacity:.5;pointer-events:none!important}
 .vld{left:calc((var(--nv) * 12px + 4px) * var(--e))}
 .vnota{position:absolute;right:2px;bottom:2px;max-width:55%;margin:0;font-size:calc(8px * var(--e));color:var(--muted);font-style:italic;text-align:right}
+
+/* círculos planos: um anel fino e discreto em volta de cada item; as ligações pegam a mesma cor */
+.no{--rc:var(--c);box-sizing:border-box;background:transparent!important;box-shadow:none!important;border:1.6px solid var(--rc)!important;height:auto!important;aspect-ratio:1/1;transition:transform .08s}
+.no:active{transform:scale(.94)!important}
+.no .face{box-shadow:none!important;width:calc(100% - 7px)!important;height:auto!important;aspect-ratio:1/1}
+.no.ouro::after{display:none}
+.no.f-egito{--rc:#e8940f}.no.f-assiria{--rc:#e5484d}.no.f-babilonia{--rc:#2f9fe0}.no.f-medo{--rc:#d65db1}.no.f-grecia{--rc:#35b37e}.no.f-roma{--rc:#9a6ad6}
+.no.repete{box-shadow:none!important}
+.trilha.realce .passo.viz .no{box-shadow:0 0 0 4px color-mix(in srgb,var(--rc) 28%,transparent)!important}
+.cartas .face,.cena .cartas .face{box-shadow:none!important;border-width:2px!important}
+.liga path.cl{opacity:.7}
+.rc-pot .ev.up .rotulo{position:absolute;bottom:100%;margin:0 0 3px calc(-22px * var(--e));left:0}
+.rc-pot .no{width:calc(32px * var(--e))}
+.rc-pot .rotulo{font-size:calc(7.5px * var(--e))}
