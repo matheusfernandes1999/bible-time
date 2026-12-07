@@ -363,3 +363,4 @@
 .faixa-secao .seta::before{border-color:var(--c);left:6px;top:4px;border-width:2px}
 .secao.fechada .faixa-secao{position:relative}
 .cena .passo[data-k=adao] .rotulo,.cena .passo[data-k=eva] .rotulo{width:105%;margin-left:auto;margin-right:auto}
+.secao.fechada .faixa-secao{margin-top:0;margin-bottom:0}.secao.fechada .recolhe,.secao.fechada .miolo{margin:0;padding:0}
