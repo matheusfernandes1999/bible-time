@@ -152,10 +152,11 @@ function montarMapa(nos) {
   /* Babel -> Babilônia */
   if (y.babel != null && y.babilonia != null) L(4.5, y.babel + 18.5, 5.5, y.babilonia + 18.5, pb);
   /* Terá -> Abraão (continua na parte seguinte) */
-  const lanes = [['arpaxade', 3.5, '#58b800', 'abraao'], ['java', 0.5, '#35b37e'], ['madai', 1.5, '#d65db1'], ['assur', 2.5, '#e5484d'], ['babilonia', 5.5, '#2f9fe0'], ['mizraim', 6.5, '#e8940f']].filter(([sl]) => y[sl] != null).map(([sl, x, c, fim]) => ({ d: `M${x} ${y[sl] + ITEM}L${x} ${fim ? y[fim] : H}`, c }));
+  const lanes = [['arpaxade', 3.5, '#58b800', 'abraao'], ['java', 0.5, '#35b37e'], ['madai', 1.5, '#d65db1'], ['assur', 2.5, '#e5484d'], ['babilonia', 5.5, '#2f9fe0'], ['mizraim', 6.5, '#e8940f']].filter(([sl]) => y[sl] != null).map(([sl, x, c, fim]) => ({ d: `M${x} ${y[sl] + ITEM}L${x} ${fim ? y[fim] : H}`, c, n: (MAPA.raias[Math.floor(x)] || []).join(' ') }));
+  const rel = {}; Object.entries(MAPA.filhos).forEach(([p, fs]) => fs.forEach(c => { (rel[p] ||= []).push(c); (rel[c] ||= []).push(p); }));
   /* marcas de ano na lateral */
   const marcas = []; for (let a = 2350; a >= 2000; a -= 50) marcas.push({ ano: a, y: Math.round(Y0 + (ANO0 - a) * K) });
-  return { mapa: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos: itens.map(i => i.n), itens, h: H, N, lanes, d: ps.join(''), da: pa.join(''), db: pb.join(''), marcas, nota: MAPA.nota.texto, notaX: MAPA.nota.raia, notaY, desc: {} };
+  return { mapa: true, fixo: true, rotFixo: '', ref: { lacuna: null, ano: null }, nos: itens.map(i => i.n), itens, h: H, N, lanes, rel, d: ps.join(''), da: pa.join(''), db: pb.join(''), marcas, nota: MAPA.nota.texto, notaX: MAPA.nota.raia, notaY, desc: {} };
 }
 
 /* Cenas (partes 1 a 3): linhas com posição fixa numa grade de 7 colunas, seguindo o desenho do Matheus.
@@ -470,10 +471,10 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
                     </div>
                   </div>
                 ) : bl.mapa ? (
-                  <div class="mapa" style={`--h:${bl.h};--n:${bl.N}`}>
+                  <div class="mapa" data-rel={JSON.stringify(bl.rel)} style={`--h:${bl.h};--n:${bl.N}`}>
                     {bl.marcas.map(t => <span class="reg" style={`top:calc(${t.y} * var(--e) * 1px)`}>{t.ano}</span>)}
                     <div class="mapa-int">
-                      <svg class="mapa-svg" viewBox={`0 0 ${bl.N} ${bl.h}`} preserveAspectRatio="none" aria-hidden="true"><path d={bl.d}></path>{bl.lanes.map(l => <path class="lc" d={l.d} style={`stroke:${l.c}`}></path>)}<path class="alt1" d={bl.da}></path><path class="alt2" d={bl.db}></path></svg>
+                      <svg class="mapa-svg" viewBox={`0 0 ${bl.N} ${bl.h}`} preserveAspectRatio="none" aria-hidden="true"><path class="base" d={bl.d}></path>{bl.lanes.map(l => <path class="lc" data-n={l.n} d={l.d} style={`stroke:${l.c}`}></path>)}<path class="alt1" data-n="ninrode assiria ninrode-constroi-ninive" d={bl.da}></path><path class="alt2" data-n="babel babilonia ninrode" d={bl.db}></path></svg>
                       {bl.itens.map(it => (
                         <div class={`passo mp${it.pai ? ' pai' : ''}${it.saida ? ' saida' : ''}`} style={`--cx:${it.x};top:calc(${it.y} * var(--e) * 1px);--x:0px`}>
                           <button class={`no ${it.n.estilo} i${it.n.imp}`} data-id={it.n.slug} aria-label={it.n.t}>
@@ -824,10 +825,11 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
           var n = e.target.closest('.no'); if (!n || n.closest('.t-fantasmas')) { limparHover(); return; }
           limparHover();
           var id = n.dataset.id || n.dataset.ref, ids = new Set([id]);
-          trilha.querySelectorAll('.liga path').forEach(function (p) {
+          trilha.querySelectorAll('.liga path,.mapa-svg path[data-n]').forEach(function (p) {
             var l = (p.getAttribute('data-n') || '').split(' ').filter(Boolean); if (l.indexOf(id) < 0) return;
             p.classList.add('hl'); hvEls.push(p); l.forEach(function (o) { ids.add(o); });
           });
+          var mp = n.closest('.mapa'); if (mp) { try { ((JSON.parse(mp.dataset.rel || '{}'))[id] || []).forEach(function (o) { ids.add(o); }); } catch (er) {} }
           ids.forEach(function (o) { trilha.querySelectorAll('.no[data-id="' + CSS.escape(o) + '"],.no[data-ref="' + CSS.escape(o) + '"]').forEach(function (x) { var p = x.closest('.passo') || x; p.classList.add('hv'); hvEls.push(p); }); });
           trilha.classList.add('hov');
         });
