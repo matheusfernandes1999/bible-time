@@ -752,6 +752,21 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         d = '';
         svg.innerHTML = gp + gl;
       }
+      /* botão do topo: recolhe ou abre todas as partes de uma vez */
+      var bt = document.getElementById('todas');
+      if (bt) {
+        var secs = [].slice.call(document.querySelectorAll('.secao'));
+        var rotBt = function () { var algumaAberta = secs.some(function (x) { return !x.classList.contains('fechada'); }); bt.textContent = algumaAberta ? '⇈' : '⇊'; bt.title = bt.ariaLabel = algumaAberta ? 'Recolher todas as partes' : 'Abrir todas as partes'; };
+        bt.hidden = false; rotBt();
+        bt.onclick = function () {
+          var fechar = secs.some(function (x) { return !x.classList.contains('fechada'); });
+          secs.forEach(function (x) { alternar(x, fechar, true); });
+          if (fechar) scrollTo({ top: 0, behavior: reduzir ? 'auto' : 'smooth' });
+          rotBt();
+        };
+        document.addEventListener('click', function (e) { if (e.target.closest('.faixa-secao')) setTimeout(rotBt, 0); });
+        document.addEventListener('keydown', function (e) { if (e.target.closest && e.target.closest('.faixa-secao')) setTimeout(rotBt, 0); });
+      }
       var agenda = 0;
       function religar() { cancelAnimationFrame(agenda); agenda = requestAnimationFrame(function () { document.querySelectorAll('.caminho').forEach(ligar); }); }
       if (window.ResizeObserver) { var ro = new ResizeObserver(religar); document.querySelectorAll('.caminho').forEach(function (c) { ro.observe(c); }); }
@@ -763,7 +778,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
       var secoes = [].slice.call(trilha.querySelectorAll('.secao')), fechadas = [];
       try { fechadas = JSON.parse(localStorage.getItem('trilhaFechadas') || '[]'); } catch (e) {}
       function salvar() { try { localStorage.setItem('trilhaFechadas', JSON.stringify(secoes.map(function (s, i) { return s.classList.contains('fechada') ? i : -1; }).filter(function (i) { return i >= 0; }))); } catch (e) {} }
-      function alternar(sec, fechar) {
+      function alternar(sec, fechar, semRolar) {
         if (fechar == null) fechar = !sec.classList.contains('fechada');
         if (ativo) limpar();
         var topo = sec.getBoundingClientRect().top;
@@ -771,7 +786,7 @@ const json = JSON.stringify({ itens: dados, rel: Object.fromEntries(Object.entri
         sec._t = setTimeout(function () { sec.classList.remove('animando'); }, 480);
         sec.classList.toggle('fechada', fechar);
         sec.querySelector('.faixa-secao').setAttribute('aria-expanded', String(!fechar));
-        if (fechar && topo < 0) scrollTo({ top: sec.offsetTop + trilha.offsetTop - 70, behavior: reduzir ? 'auto' : 'smooth' });
+        if (fechar && topo < 0 && !semRolar) scrollTo({ top: sec.offsetTop + trilha.offsetTop - 70, behavior: reduzir ? 'auto' : 'smooth' });
         if (!fechar) sec.querySelectorAll('.passo,.ilustra').forEach(function (p, i) { if (!p.classList.contains('visto')) setTimeout(function () { p.classList.add('visto'); }, 60 + i * 35); });
         salvar();
       }

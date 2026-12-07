@@ -17,6 +17,7 @@ const { titulo = 'Linha do tempo bíblica', ativo = '', classe = '' } = Astro.pr
   <nav class="topo">
     <span class="marca">Linha do tempo bíblica</span>
     <span style="flex:1"></span>
+    <button class="tema todas" id="todas" type="button" hidden aria-label="Recolher ou abrir todas as partes"></button>
     <button class="tema" id="tema" type="button" aria-label="Alternar tema claro/escuro"></button>
   </nav>
   <script is:inline>
