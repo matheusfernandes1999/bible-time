@@ -307,3 +307,23 @@
 .cena-slot{grid-row:1}
 .cena.datas{padding-left:34px;padding-right:8px}
 .cena.datas .cena-fila.mini .rotulo em{display:none}
+
+.liga path.lc,.mapa-svg path.lc{stroke-width:2.2;opacity:.9;vector-effect:non-scaling-stroke}
+.reinos .rchart{grid-template-columns:calc(60px * var(--e)) calc(11px * var(--e)) calc(var(--lj) * 12px * var(--e)) calc(56px * var(--e)) calc(var(--li) * 12px * var(--e)) calc(11px * var(--e)) calc(52px * var(--e));left:calc(2.5 / 7 * 100% - (99px + var(--lj) * 12px) * var(--e))}
+.rb{width:100%}
+.pb{width:calc(8px * var(--e))}
+.rc-pot .rotulo{width:calc(44px * var(--e));margin-left:calc(-22px * var(--e))}
+/* tempo dos juízes */
+.cena-fila:has(>.vidas),.vidas{width:100%}
+.vidas{position:relative;margin:6px 0}
+.vidas .reg{position:absolute;left:-14px;font-size:calc(9px * var(--e));color:var(--muted);opacity:.7;font-variant-numeric:tabular-nums;transform:translateY(-50%)}
+.vidas-int{position:relative;height:calc(var(--h) * var(--e) * 1px)}
+.vidas .faixa{position:absolute;left:0;right:0;border:0;border-top:1px dashed var(--borda2);border-bottom:1px dashed var(--borda2);background:rgba(232,148,15,.07);cursor:pointer;text-align:right;padding:2px 4px;color:var(--muted);font:inherit;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start}
+.vidas .faixa b{font-size:calc(9px * var(--e))}.vidas .faixa small{font-size:calc(8px * var(--e))}
+.vb,.vl{position:absolute;left:0;top:0;height:100%;width:100%;pointer-events:none}
+.vb .pb,.vl .rl,.vl .vcon{pointer-events:auto}
+.vv{background:linear-gradient(to bottom,rgba(217,84,30,0),#d9541e 22%,#d9541e 78%,rgba(217,84,30,0))}
+.vl .vlab{left:calc((var(--nv) * 12px + 6px) * var(--e));white-space:normal;width:calc(150px * var(--e));text-align:left;line-height:1.1;transform:translateY(-50%);background:none;padding:0 2px;font-size:calc(8.5px * var(--e))}
+.vcon{position:absolute;left:0;height:0;border-top:1px dotted var(--muted);opacity:.5;pointer-events:none!important}
+.vld{left:calc((var(--nv) * 12px + 4px) * var(--e))}
+.vnota{position:absolute;right:2px;bottom:2px;max-width:55%;margin:0;font-size:calc(8px * var(--e));color:var(--muted);font-style:italic;text-align:right}

@@ -61,3 +61,16 @@ export const PROFETAS = [
   ['p-naum', 'Naum', 650, 632, 'j', 'Naum 1:1'],
   ['p-habacuque', 'Habacuque', 640, 620, 'j', 'Habacuque 1:1'],
 ];
+
+/* Tempo dos juízes: duração de vida de algumas pessoas (anos AEC, aproximados — as pontas esmaecidas indicam isso).
+   [id, rótulo, início, fim, referência] */
+export const VIDAS = [
+  ['v-sifra', 'Sifrá, Puá, Anrão, Joquebede e Miriã', 1640, 1480, 'Êxodo 1:15; 6:20; 15:20'],
+  ['v-moises', 'Moisés', 1593, 1473, 'Deuteronômio 34:7'],
+  ['v-calebe', 'Calebe', 1550, 1430, 'Josué 14:10, 11'],
+  ['v-josue', 'Josué', 1553, 1443, 'Josué 24:29'],
+  ['v-raabe', 'Raabe', 1500, 1400, 'Josué 2:1; 6:25'],
+  ['v-juizes', 'Noemi, Rute, Débora, Baraque, Jael, Gideão, Sansão, Jefté e a filha dele', 1445, 1090, 'Juízes 4:4; 6:11; 11:30; 13:24; Rute 1:1'],
+  ['v-samuel', 'Samuel', 1188, 1085, '1 Samuel 1:20; 25:1'],
+];
+export const JUIZES_DE = 1473, JUIZES_ATE = 1117;
